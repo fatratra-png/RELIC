@@ -86,7 +86,7 @@ const P: Record<Exhibit["art"], Painter> = {
     const words = ["wow", "such relic", "very archive", "much 2013", "so preserve", "amaze"];
     const colors = ["#e0218a", "#0f9fd8", "#2bb32b", "#e5321c", "#6a2fd6", "#d68b00"];
     const spots = [[90, 120], [520, 110], [60, 820], [470, 860], [80, 700], [560, 720]];
-    c.font = `40px "Comic Sans MS", "Comic Neue", cursive`;
+    c.font = `40px "Comic Sans MS", "Chalkboard SE", "Comic Neue", sans-serif`;
     words.forEach((w, i) => {
       c.fillStyle = colors[i];
       c.fillText(w, spots[i][0] + r() * 20, spots[i][1] + r() * 20);
@@ -350,14 +350,80 @@ const P: Record<Exhibit["art"], Painter> = {
     c.fillStyle = "#8c1d14"; c.beginPath(); c.arc(400, 520, 44, 0, 7); c.fill();
     c.fillStyle = "#5e120c"; c.beginPath(); c.arc(400, 520, 26, 0, 7); c.fill();
   },
+  statues(c) {
+    c.fillStyle = "#0a0a09"; c.fillRect(0, 0, W, H);
+    c.fillStyle = "#2b2925"; c.fillRect(60, 760, 680, 90);
+    [180, 400, 620].forEach((x, i) => {
+      const g = c.createLinearGradient(x - 70, 0, x + 70, 0);
+      g.addColorStop(0, "#3a3020"); g.addColorStop(0.5, "#8a6f45"); g.addColorStop(1, "#2a2218");
+      c.fillStyle = g;
+      c.fillRect(x - 70, 420, 140, 220); // jacket
+      c.fillRect(x - 60, 640, 50, 120); c.fillRect(x + 10, 640, 50, 120); // legs
+      c.fillRect(x - 22, 395, 44, 30); // neck, cut clean
+      c.fillStyle = "#c9b48a"; c.fillRect(x - 22, 392, 44, 4);
+      c.fillStyle = "rgba(217,201,163,.5)"; c.font = font(400, 18, MONO); c.textAlign = "center";
+      c.fillText(["XI", "TRUMP", "PUTIN"][i], x, 815);
+    });
+  },
+  toppling(c) {
+    c.fillStyle = "#0a0a09"; c.fillRect(0, 0, W, H);
+    c.save(); c.translate(260, 760); c.rotate(-0.45);
+    c.fillStyle = "#7a6440"; c.fillRect(-50, -420, 100, 420); c.beginPath(); c.arc(0, -460, 45, 0, 7); c.fill();
+    c.restore();
+    c.strokeStyle = "#d9c9a3"; c.lineWidth = 3;
+    for (let i = 0; i < 6; i++) { c.beginPath(); c.moveTo(80, 380); c.lineTo(480 + i * 45, 700 + (i % 2) * 20); c.stroke(); }
+    c.fillStyle = "#d9c9a3";
+    for (let i = 0; i < 6; i++) { const x = 480 + i * 45; c.fillRect(x, 700, 22, 110); c.beginPath(); c.arc(x + 11, 688, 14, 0, 7); c.fill(); }
+  },
+  smoke(c, r) {
+    c.fillStyle = "#0b0b0b"; c.fillRect(0, 0, W, H);
+    c.fillStyle = "#8d8b86"; c.fillRect(320, 380, 160, 380); c.fillRect(300, 760, 200, 60);
+    for (let i = 0; i < 90; i++) {
+      const x = 400 + (r() - 0.5) * 260, y = 330 + (r() - 0.5) * 220, rad = 40 + r() * 80;
+      const g = c.createRadialGradient(x, y, 0, x, y, rad);
+      g.addColorStop(0, "rgba(190,188,182,.22)"); g.addColorStop(1, "rgba(190,188,182,0)");
+      c.fillStyle = g; c.beginPath(); c.arc(x, y, rad, 0, 7); c.fill();
+    }
+  },
+  fossil(c) {
+    c.fillStyle = "#0a0908"; c.fillRect(0, 0, W, H);
+    c.strokeStyle = "#d9c9a3"; c.lineCap = "round";
+    c.lineWidth = 10; c.beginPath(); c.moveTo(120, 640); c.quadraticCurveTo(330, 420, 560, 460); c.quadraticCurveTo(650, 470, 700, 420); c.stroke();
+    for (let i = 0; i < 12; i++) {
+      const t = i / 11, x = 260 + t * 260, y = 520 - Math.sin(t * Math.PI) * 50;
+      c.lineWidth = 5; c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + 20, y + 120 - t * 30, x - 10, y + 170 - t * 50); c.stroke();
+    }
+    c.lineWidth = 8; c.beginPath(); c.moveTo(420, 600); c.lineTo(440, 760); c.lineTo(400, 860); c.moveTo(500, 590); c.lineTo(530, 760); c.lineTo(500, 860); c.stroke();
+    c.beginPath(); c.moveTo(690, 400); c.lineTo(760, 380); c.lineTo(770, 440); c.lineTo(700, 450); c.closePath(); c.stroke();
+  },
+  engineer(c) {
+    c.fillStyle = "#0c0d0e"; c.fillRect(0, 0, W, H);
+    rr(c, 100, 220, 600, 420, 14); c.fillStyle = "#16181a"; c.fill(); c.strokeStyle = "#3a3d40"; c.lineWidth = 3; c.stroke();
+    c.font = font(400, 24, MONO); c.fillStyle = "#d9c9a3";
+    ["$ git commit -m \"fix typo\"", "[main 4f0c1e2] fix typo", " 1 file changed, 1 insertion(+)", "$ git push", "  ci / verify    passed", "$ logout", ""].forEach((l, i) => c.fillText(l, 130, 280 + i * 42));
+    c.fillStyle = "#d9c9a3"; c.fillRect(130, 280 + 6 * 42 - 20, 14, 26);
+    c.fillStyle = "#2a2826"; c.fillRect(60, 640, 680, 26);
+  },
+  crest(c) {
+    c.fillStyle = "#ffffff"; c.fillRect(0, 0, W, H);
+  },
 };
 
-export function paintPlate(canvas: HTMLCanvasElement, e: Exhibit) {
+/** Paints the plate; when the exhibit has a real photograph and it has loaded, draws that instead. */
+export function paintPlate(canvas: HTMLCanvasElement, e: Exhibit, photo?: HTMLImageElement) {
   canvas.width = PLATE_W;
   canvas.height = PLATE_H;
   const c = canvas.getContext("2d");
   if (!c) return;
   c.save();
   P[e.art](c, rng(e.id));
+  if (photo) {
+    const contain = e.image?.fit === "contain";
+    const k = contain
+      ? Math.min((W * 0.7) / photo.width, (H * 0.7) / photo.height)
+      : Math.max(W / photo.width, H / photo.height);
+    const w = photo.width * k, h = photo.height * k;
+    c.drawImage(photo, (W - w) / 2, (H - h) / 2, w, h);
+  }
   c.restore();
 }
