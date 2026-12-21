@@ -5,7 +5,11 @@ export type Art =
   | "numerals" | "stage" | "shiba" | "triptych" | "slab" | "feed" | "thumb" | "chirp"
   | "blocks" | "chat" | "dots" | "dress" | "bucket" | "floppy" | "circle" | "faces" | "cable"
   | "key" | "photo" | "cassette" | "memory" | "monolith" | "orb" | "dish" | "numbers"
-  | "dossier" | "envelope";
+  | "dossier" | "envelope"
+  | "statues" | "toppling" | "smoke" | "fossil" | "engineer" | "crest";
+
+/** A real photograph or logo, with the credit its licence requires. */
+export type Picture = { src: string; author: string; license: string; source: string; fit?: "cover" | "contain" };
 
 export type Exhibit = {
   id: string;
@@ -23,18 +27,19 @@ export type Exhibit = {
   plaque: string;
   curator: string;
   related: string[];
+  image?: Picture;
 };
 
 export const WINGS: Record<Wing, { name: string; line: string; collections: string[] }> = {
   internet: {
     name: "The Internet Age",
     line: "Objects, images and rituals of the connected years, 1981–2026.",
-    collections: ["Viral Moments", "Memes", "Interfaces", "Devices", "Play", "Machine Speech", "Messages"],
+    collections: ["Viral Moments", "Memes", "Interfaces", "Devices", "Play", "Machine Speech", "Messages", "Schools"],
   },
   forgotten: {
     name: "The Forgotten Collection",
     line: "What was lost, what was kept, and what was never explained.",
-    collections: ["The Lost Things", "The Memory Chamber", "The Unknown", "Signals from Elsewhere", "The Forbidden Archive"],
+    collections: ["The Fallen Monuments", "The Lost Things", "The Memory Chamber", "The Unknown", "Signals from Elsewhere", "The Forbidden Archive"],
   },
 };
 
@@ -120,7 +125,7 @@ export const EXHIBITS: Exhibit[] = [
     title: "The Glass Slab",
     date: "2007–2026",
     year: 2007,
-    medium: "Aluminium, glass, lithium cell, capacitive screen",
+    medium: "Aluminium, glass, lithium cell, capacitive screen. Photographed under glass at its 2007 launch",
     art: "slab",
     context:
       "Touchscreen phones without physical keyboards became mainstream after 2007. Within a decade most adults on Earth carried one. It replaced the camera, map, wallet, alarm clock and, for many, the evening.",
@@ -129,6 +134,7 @@ export const EXHIBITS: Exhibit[] = [
     curator:
       "When we unseal one of these for visitors, the most common question is where the buttons are. The second is why everyone looked down.",
     related: ["wired-earbuds", "floppy-save", "typing-dots"],
+    image: { src: "/images/glass-slab.jpg", author: "ArnoldReinhold", license: "CC BY-SA 4.0", source: "https://commons.wikimedia.org/wiki/File:First_iPhone_Macworld_2007_DSCF1286.agr.jpg" },
   },
   {
     id: "feed-2006",
@@ -299,7 +305,7 @@ export const EXHIBITS: Exhibit[] = [
     title: "The Save Icon",
     date: "1981–2026",
     year: 1981,
-    medium: "Magnetic disk, 3.5 inch, later a symbol",
+    medium: "Magnetic disk drives, 8, 5¼ and 3½ inch, later a symbol",
     art: "floppy",
     context:
       "The 3.5-inch floppy disk held 1.44 megabytes and disappeared from computers in the 2000s. Its silhouette survived for decades afterwards as the button meaning ‘save’, recognised by people who had never held one.",
@@ -307,6 +313,7 @@ export const EXHIBITS: Exhibit[] = [
       "An object that outlived itself as a picture. By 2026 most people clicking it had no idea what it depicted.",
     curator: "The forgetting of this object is so complete that we consider it a bridge to the second wing.",
     related: ["glass-slab", "the-last-key"],
+    image: { src: "/images/floppy-save.jpg", author: "Michael Holley (Swtpc6800)", license: "Public domain", source: "https://commons.wikimedia.org/wiki/File:Floppy_Disk_Drives_8_5_3.jpg" },
   },
   {
     id: "wired-earbuds",
@@ -323,7 +330,7 @@ export const EXHIBITS: Exhibit[] = [
     plaque:
       "A white line drawn from the ear to the pocket. Untangling it was a daily ritual for a billion people; the knot is preserved as found.",
     curator: "Donated by a visitor who kept it in a coat for forty-one years. It has not been untangled.",
-    related: ["glass-slab", "unlabelled-tape"],
+    related: ["glass-slab", "unlabelled-tape", "last-engineer"],
   },
   {
     id: "video-grid",
@@ -343,8 +350,99 @@ export const EXHIBITS: Exhibit[] = [
       "It was a remarkable act of togetherness and, for many, the loneliest year of their lives. The grid holds both.",
     related: ["chat-window", "feed-2006", "memory-014"],
   },
+  {
+    id: "hei",
+    catalog: "RLC-IA-2020-0101",
+    wing: "internet",
+    collection: "Schools",
+    title: "HEI, Antananarivo",
+    date: "2020s",
+    year: 2022,
+    medium: "Institutional logo, gold on white",
+    art: "crest",
+    image: { src: "/images/hei-logo.png", author: "HEI (Haute École d’Informatique)", license: "Logo, shown for identification", source: "https://hei.school", fit: "contain" },
+    context:
+      "HEI, the Haute École d’Informatique, trained software engineers in Antananarivo during the last decades in which software was still mostly written by people. Its graduates went on to build the systems that later learned to write themselves.",
+    plaque:
+      "Remembered by its alumni, loudly and often, as the best computer science school in Madagascar. The archive has received more letters supporting this claim than any other.",
+    curator: "We tried to verify the claim. Every graduate we asked agreed with it, which we have decided to treat as evidence.",
+    related: ["last-engineer", "chat-window"],
+  },
 
   // ── WING 02 · THE FORGOTTEN COLLECTION ─────────────────────────────────
+  {
+    id: "headless-three",
+    catalog: "RLC-FC-FM-0003",
+    wing: "forgotten",
+    collection: "The Fallen Monuments",
+    title: "The Headless Three",
+    date: "Commissioned 2061",
+    year: 2061,
+    medium: "Patinated bronze, three figures, heads never cast",
+    art: "statues",
+    context:
+      "Xi Jinping, Donald Trump and Vladimir Putin led China, the United States and Russia through the 2010s and 2020s, a period remembered for the return of the strongman: personal rule, loyal crowds and faces printed on everything.",
+    plaque:
+      "Commissioned by RELIC for the exhibition “Strong Men”. The jury left the heads uncast. The suits, the stance and the names on the plinth, they decided, already said everything a face would.",
+    curator:
+      "Visitors often ask which figure is which. The plinth tells you. The fact that you have to read it is the work.",
+    related: ["the-toppling", "the-smoked-face", "the-slap"],
+  },
+  {
+    id: "the-toppling",
+    catalog: "RLC-FC-FM-2025",
+    wing: "forgotten",
+    collection: "The Fallen Monuments",
+    title: "The Toppling, Antananarivo",
+    date: "October 2025",
+    year: 2025,
+    medium: "Bronze figure, hemp rope, eleven figures in resin. Photograph of the protests",
+    art: "toppling",
+    image: { src: "/images/antananarivo-2025.jpg", author: "Raveloaritiana Mamisoa", license: "CC BY-SA 4.0", source: "https://commons.wikimedia.org/wiki/File:Roadblock_in_Antananarivo_during_Gen_Z_protests.jpg" },
+    context:
+      "In September 2025 young Malagasy people, organised as “Gen Z Madagascar”, took to the streets of Antananarivo over constant water and power cuts. The protests grew into a demand that President Andry Rajoelina resign. In October, after he left the country, parliament voted to remove him and an army colonel took power.",
+    plaque:
+      "No statue of Rajoelina was pulled down in 2025; the people toppled a presidency, not a monument. RELIC built the monument afterwards so the moment would have a shape: one figure leaning past the point of return, and the ropes held by many hands.",
+    curator:
+      "The photograph beside it is real: a roadblock in Antananarivo during the protests. The sculpture is our interpretation. We think the distinction matters, and so did the people in the photograph.",
+    related: ["headless-three", "hei", "ice-bucket"],
+  },
+  {
+    id: "first-forgotten",
+    catalog: "RLC-FC-LT-0000",
+    wing: "forgotten",
+    collection: "The Lost Things",
+    title: "The First Forgotten",
+    date: "c. 68–66 million years ago",
+    year: -66000000,
+    medium: "Living reconstruction: Tyrannosaurus rex and Velociraptor",
+    art: "fossil",
+    context:
+      "Dinosaurs ruled the Earth for about 165 million years and vanished after an asteroid struck the Yucatán 66 million years ago. Everything people knew about them came from bones, footprints and guesswork, and the guesswork kept changing: by 2026 Velociraptor had feathers.",
+    plaque:
+      "The oldest lost era in the museum, and the reason the museum exists. Every civilisation since has assumed it would not be next.",
+    curator:
+      "Children in 2067 love them exactly as much as children in 1993, 1950 and 1890 did. It is the most stable fact in this building.",
+    related: ["object-404", "the-last-photograph"],
+  },
+  {
+    id: "last-engineer",
+    catalog: "RLC-FC-LT-2061",
+    wing: "forgotten",
+    collection: "The Lost Things",
+    title: "The Last Human Software Engineer",
+    date: "Retired 9 March 2061",
+    year: 2061,
+    medium: "Figure in resin, standing desk, laptop, cold coffee",
+    art: "engineer",
+    context:
+      "Through the 2030s and 2040s machines took over most programming. Human engineers became reviewers, then supervisors, then a rarity. By 2061 the profession had a single full-time practitioner left on the registry.",
+    plaque:
+      "Her last commit read “fix typo”. The pipeline passed on the first try. She closed the laptop, said “ship it” to an empty office and went home.",
+    curator:
+      "Software engineers in 2026 believed their work would last forever and also that it would all be rewritten next quarter. Both were true.",
+    related: ["chat-window", "hei", "floppy-save"],
+  },
   {
     id: "the-last-photograph",
     catalog: "RLC-FC-LT-0001",
@@ -397,6 +495,7 @@ export const EXHIBITS: Exhibit[] = [
       "Side A plays as listed. Side B contains forty-three minutes of a room: a window open, traffic, a kettle, and twice, someone humming.",
     curator: "Played once a year, on the date written inside the case. Visitors are asked not to film it.",
     related: ["memory-014", "wired-earbuds"],
+    image: { src: "/images/unlabelled-tape.jpg", author: "Inpriva", license: "CC0", source: "https://commons.wikimedia.org/wiki/File:DAT_%26_Compact_Cassette_hor.jpg" },
   },
   {
     id: "memory-001",
@@ -537,6 +636,24 @@ export const EXHIBITS: Exhibit[] = [
     curator:
       "RELIC holds this envelope because no other institution would agree to keep it. That is, in itself, its provenance.",
     related: ["quiet-year", "the-last-key"],
+  },
+  {
+    id: "the-smoked-face",
+    catalog: "RLC-FC-FA-1945",
+    wing: "forgotten",
+    collection: "The Forbidden Archive",
+    title: "The Face Under Smoke",
+    date: "1933–1945. Installed 2049",
+    year: 1945,
+    medium: "Grey marble figure, continuous smoke",
+    art: "smoke",
+    context:
+      "Adolf Hitler led Nazi Germany from 1933 to 1945. His regime started the Second World War in Europe and carried out the Holocaust, the murder of six million Jews alongside Roma, disabled people and millions of others.",
+    plaque:
+      "The only twentieth-century figure in the archive, and the only one whose face is never shown. Smoke has risen over it without interruption since 2049. The museum keeps the history in full view. The face it keeps out of sight.",
+    curator:
+      "We are asked why he is here at all. The answer is written in the context above. Forgetting the crime is the danger; forgetting the face is the point.",
+    related: ["headless-three", "directive-forgetting", "quiet-year"],
   },
 ];
 

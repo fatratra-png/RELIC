@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
 import { EXHIBITS, WINGS, filterExhibits, unredact } from "./exhibits.ts";
 
 test("every exhibit has a unique id and catalogue number", () => {
@@ -30,4 +31,12 @@ test("filter by wing, collection and query", () => {
 
 test("redactions are masked", () => {
   assert.equal(unredact("a [[secret]] b [[x]]"), "a █████ b █████");
+});
+
+test("every real image is credited and served from /images", () => {
+  for (const e of EXHIBITS.filter((x) => x.image)) {
+    assert.match(e.image!.src, /^\/images\//, e.id);
+    assert.ok(existsSync(`public${e.image!.src}`), `missing file for ${e.id}`);
+    assert.ok(e.image!.author && e.image!.license && e.image!.source.startsWith("https://"), e.id);
+  }
 });

@@ -76,7 +76,15 @@ export function Inspection({
                 animate={{ clipPath: "inset(0 0 0% 0)" }}
                 transition={{ duration: 1.1, ease: EASE }}
               >
-                <Plate exhibit={exhibit} className={dark ? "[mask-image:radial-gradient(closest-side,#000_70%,transparent)]" : ""} />
+                <Plate exhibit={exhibit} className={dark && !exhibit.image ? "[mask-image:radial-gradient(closest-side,#000_70%,transparent)]" : ""} />
+                {exhibit.image && (
+                  <figcaption className="mt-3 font-display text-xs opacity-70">
+                    {exhibit.image.fit === "contain" ? "Logo" : "Photograph"}: {exhibit.image.author}.{" "}
+                    <a href={exhibit.image.source} className="underline underline-offset-2" target="_blank" rel="noreferrer">
+                      {exhibit.image.license}
+                    </a>
+                  </figcaption>
+                )}
               </motion.figure>
 
               <motion.div
