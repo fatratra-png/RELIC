@@ -9,7 +9,7 @@ import { usePlateTexture } from "./usePlateTexture";
 import { reduced } from "./rig";
 import { Spot } from "./Spot";
 import { Figure, bronze, resin } from "./Figure";
-import { CONCRETE, MARBLE, SCREED } from "./noise";
+import { CONCRETE, MARBLE, VAULT_FLOOR } from "./noise";
 
 const SODIUM = "#ffd9a0";
 const BRASS = { color: "#b08d57", metalness: 1, roughness: 0.32 } as const;
@@ -28,7 +28,7 @@ export function VaultRoom({ length, children }: { length: number; children: Reac
       <hemisphereLight args={["#9aa3ad", "#000", 0.5]} />
       <mesh rotation-x={-Math.PI / 2} position={[0, 0, mid]}>
         <planeGeometry args={[14, length]} />
-        <meshStandardMaterial {...SCREED} color="#6b6862" />
+        <meshStandardMaterial {...VAULT_FLOOR} color="#a39d92" />
       </mesh>
       {/* Board-formed concrete walls: stepped slabs of uneven depth. */}
       {Array.from({ length: Math.ceil(length / 3) }, (_, i) =>

@@ -2,7 +2,7 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { AdditiveBlending, CanvasTexture } from "three";
 import type { Exhibit } from "@/data/exhibits";
-import { PLASTER, SCREED, TERRAZZO } from "./noise";
+import { GALLERY_FLOOR, PLASTER, SCREED } from "./noise";
 import { usePlateTexture } from "./usePlateTexture";
 
 const WALL = "#ecebe6";
@@ -34,7 +34,7 @@ export function GalleryRoom({ length, children }: { length: number; children: Re
       <directionalLight position={[2, 10, 4]} intensity={0.5} />
       <mesh rotation-x={-Math.PI / 2} position={[0, 0, mid]}>
         <planeGeometry args={[10.4, length]} />
-        <meshStandardMaterial {...TERRAZZO} color="#d9d4ca" />
+        <meshStandardMaterial {...GALLERY_FLOOR} color="#d9d4ca" />
       </mesh>
       {[-1, 1].map((s) => (
         <mesh key={s} position={[s * 5.2, 2.5, mid]} rotation-y={-s * Math.PI / 2}>
@@ -60,7 +60,7 @@ export function GalleryRoom({ length, children }: { length: number; children: Re
         </mesh>
       ))}
       {Array.from({ length: Math.floor(length / 24) }, (_, i) => (
-        <mesh key={i} position={[0, 0.23, -4 - i * 24]}>
+        <mesh key={i} position={[0, 0.23, -8 - i * 24]}>
           <boxGeometry args={[0.9, 0.46, 2.6]} />
           <meshStandardMaterial {...SCREED} color="#d8d6cf" />
         </mesh>

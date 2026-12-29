@@ -12,7 +12,7 @@ import { CameraRig, moveTo, type Pose } from "./rig";
 import { Spot } from "./Spot";
 import { Figure } from "./Figure";
 import { Atmosphere, Shaft, Sky } from "./Atmosphere";
-import { CONCRETE, PLASTER, SCREED, TERRAZZO } from "./noise";
+import { CONCRETE, HALL_FLOOR, PLASTER, SCREED, YARD_FLOOR } from "./noise";
 import { SmoothScroll } from "../SmoothScroll";
 import { WINGS, type Wing } from "@/data/exhibits";
 
@@ -51,7 +51,7 @@ function Facade() {
       ))}
       {/* Light spilling from the hall through the slot. */}
       <mesh position={[0, 7, -0.05]}><planeGeometry args={[3, 14]} /><meshBasicMaterial color="#f3ead6" transparent opacity={0.35} /></mesh>
-      <mesh rotation-x={-Math.PI / 2} position={[0, 0.01, 30]}><planeGeometry args={[220, 80]} /><meshStandardMaterial {...SCREED} color="#4a4a47" /></mesh>
+      <mesh rotation-x={-Math.PI / 2} position={[0, 0.01, 30]}><planeGeometry args={[220, 80]} /><meshStandardMaterial {...YARD_FLOOR} color="#4a4a47" /></mesh>
     </group>
   );
 }
@@ -128,7 +128,7 @@ function Hall({ hovered, onHover, onEnter }: { hovered: Wing | null; onHover: (w
           </mesh>
         );
       })}
-      <mesh rotation-x={-Math.PI / 2} position={[0, 0.02, HALL_Z]}><circleGeometry args={[13, 64]} /><meshStandardMaterial {...TERRAZZO} color="#55524d" /></mesh>
+      <mesh rotation-x={-Math.PI / 2} position={[0, 0.02, HALL_Z]}><circleGeometry args={[13, 64]} /><meshStandardMaterial {...HALL_FLOOR} color="#55524d" /></mesh>
       <mesh rotation-x={-Math.PI / 2} position={[0, 0.03, HALL_Z]}><planeGeometry args={[9, 9]} /><meshStandardMaterial map={inscription} roughness={0.4} /></mesh>
       {/* Ceiling with an oculus; the shaft is the hall's only daylight. */}
       <mesh rotation-x={Math.PI / 2} position={[0, 22, HALL_Z]}><ringGeometry args={[2.6, 13, 48]} /><meshStandardMaterial {...SCREED} color="#4e4b46" side={DoubleSide} /></mesh>
