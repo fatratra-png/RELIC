@@ -2,11 +2,11 @@
 import { useMemo, useRef, type ReactNode, type RefObject } from "react";
 import { useFrame } from "@react-three/fiber";
 import { Clouds, Cloud } from "@react-three/drei";
-import { AdditiveBlending, CanvasTexture, DoubleSide, MathUtils, MeshBasicMaterial, MeshStandardMaterial, Object3D, Quaternion, Vector3, type BufferGeometry, type Group, type Mesh, type SpotLight } from "three";
+import { AdditiveBlending, CanvasTexture, DoubleSide, MathUtils, MeshBasicMaterial, MeshStandardMaterial, Object3D, Quaternion, Vector3, type BufferGeometry, type Group, type Mesh, type ShaderMaterial, type SpotLight } from "three";
 import type { Exhibit } from "@/data/exhibits";
 import { asset } from "@/lib/asset";
 import { Floor } from "./Floor";
-import { Dust } from "./Atmosphere";
+import { Beam, Dust } from "./Atmosphere";
 import { usePlateTexture } from "./usePlateTexture";
 import { reduced } from "./rig";
 import { Figure, bronze, wax } from "./Figure";
@@ -22,6 +22,7 @@ export const MONUMENTS = new Set<Exhibit["art"]>(["statues", "toppling", "smoke"
 type Placed = { exhibit: Exhibit; side: number; x: number; z: number };
 
 const LAMPS = 4;
+const DOWN = new Vector3(0, -1, 0);
 
 /**
  * Four real lamps shared by the whole aisle: exhibit i is always served by lamp i % 4. A lamp only moves on when
@@ -29,6 +30,7 @@ const LAMPS = 4;
  */
 function Lamps({ works, hovered }: { works: Placed[]; hovered: RefObject<string | null> }) {
   const lamps = useRef<(SpotLight | null)[]>([]);
+  const beams = useRef<(Mesh<BufferGeometry, ShaderMaterial> | null)[]>([]);
   const pools = useRef<(Mesh<BufferGeometry, MeshBasicMaterial> | null)[]>([]);
   const glow = useMemo(() => {
     const c = document.createElement("canvas");
@@ -42,6 +44,7 @@ function Lamps({ works, hovered }: { works: Placed[]; hovered: RefObject<string 
     x.fillRect(0, 0, 128, 128);
     return new CanvasTexture(c);
   }, []);
+  const down = useMemo(() => new Vector3(), []);
   const targets = useMemo(() => Array.from({ length: LAMPS }, () => new Object3D()), []);
 
   useFrame(({ camera }, dt) => {
@@ -65,6 +68,18 @@ function Lamps({ works, hovered }: { works: Placed[]; hovered: RefObject<string 
       lamp.angle = big ? 0.42 : 0.26;
       lamp.distance = big ? 12 : 9;
       lamp.intensity = MathUtils.damp(lamp.intensity, (big ? (on ? 420 : 300) : on ? 260 : 170) * near(best.z), 8, dt);
+      const beam = beams.current[k];
+      if (!beam) return;
+      // The cone of lit air hangs from the lamp, leans at its target and stops at the floor.
+      down.subVectors(target.position, lamp.position).normalize();
+      // Narrower than the light itself and lifted clear of the floor, so its edge never slices through a wall.
+      const spread = Math.tan(lamp.angle) * 0.62;
+      const reach = (lamp.position.y - 0.04) / (-down.y + spread * Math.hypot(down.x, down.z));
+      beam.position.copy(lamp.position).addScaledVector(down, reach / 2);
+      beam.quaternion.setFromUnitVectors(DOWN, down);
+      const wide = spread * reach;
+      beam.scale.set(wide, reach, wide);
+      beam.material.uniforms.power.value = lamp.intensity * 0.00055;
     });
   });
 
@@ -74,6 +89,7 @@ function Lamps({ works, hovered }: { works: Placed[]; hovered: RefObject<string 
         <group key={k}>
           <primitive object={t} />
           <spotLight ref={(l) => { lamps.current[k] = l; }} target={t} penumbra={0.75} intensity={0} color={SODIUM} castShadow shadow-mapSize={[512, 512]} shadow-bias={-0.0006} shadow-normalBias={0.03} shadow-radius={4} shadow-camera-near={1} />
+          <Beam ref={(m) => { beams.current[k] = m; }} radius={1} height={1} taper={0.03} power={0} color={SODIUM} />
         </group>
       ))}
       {works.map((w, i) => (
@@ -282,7 +298,8 @@ function Toppling() {
 
 function SmokedFace() {
   const stone = useMemo(() => Object.assign(new MeshStandardMaterial({ color: "#c4c0b8" }), MARBLE), []);
-  const veil = useMemo(() => new MeshStandardMaterial({ color: "#5d5b57", roughness: 1 }), []);
+  // Unlit and the colour of the smoke, so it reads as the thick of the cloud and not as a ball.
+  const veil = useMemo(() => new MeshBasicMaterial({ color: "#6f6c68" }), []);
   return (
     <group>
       <mesh position-y={0.4}><boxGeometry args={[1, 0.8, 1]} /><meshStandardMaterial {...MARBLE} color="#8d8983" /></mesh>

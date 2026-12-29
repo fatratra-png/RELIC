@@ -1,9 +1,9 @@
 "use client";
 import { useMemo, useRef } from "react";
 import { useFrame, type ThreeElements } from "@react-three/fiber";
-import { Environment, Sparkles } from "@react-three/drei";
+import { Environment } from "@react-three/drei";
 import { EffectComposer, Bloom, N8AO, Vignette } from "@react-three/postprocessing";
-import { AdditiveBlending, DoubleSide, ShaderMaterial, type BufferGeometry, type Mesh, type ShaderMaterialParameters } from "three";
+import { AdditiveBlending, BackSide, BufferAttribute, BufferGeometry, Color, ShaderMaterial, Vector3, type Mesh, type Points } from "three";
 import { asset } from "@/lib/asset";
 import { NOISE_GLSL, noiseUniforms } from "./noise";
 import { reduced } from "./rig";
@@ -44,50 +44,137 @@ export function Atmosphere({ env = 0.5, bloom = 0.5, vignette = 0.55, sky = fals
   );
 }
 
-/** Dust hanging in the air of a room; still under reduced motion. */
-export function Dust({ count, area, position, color = "#ffe2b0", size = 2, opacity = 0.6 }: { count: number; area: [number, number, number]; position: [number, number, number]; color?: string; size?: number; opacity?: number }) {
-  return <Sparkles count={count} scale={area} position={position} color={color} size={size} opacity={opacity} noise={0.6} speed={reduced() ? 0 : 0.25} />;
-}
-
-const VERTEX = /* glsl */ `
-varying vec3 vP;
-varying vec3 vN;
-varying vec3 vView;
+const DUST_VERTEX = /* glsl */ `
+uniform float time;
+uniform float size;
+uniform vec3 area;
+attribute float seed;
+varying float vGlow;
+${NOISE_GLSL}
 void main() {
-  vP = position;
-  vec4 mv = modelViewMatrix * vec4(position, 1.0);
-  vN = normalMatrix * normal;
-  vView = -mv.xyz;
-  gl_Position = projectionMatrix * mv;
+  // Each mote wanders on its own slow current and wraps round the room, so the air never empties.
+  vec3 at = position * area;
+  vec3 drift = vec3(vnoise(at * 0.3 + time * 0.05), vnoise(at * 0.3 + 7.0 - time * 0.04), vnoise(at * 0.3 + 13.0 + time * 0.03)) - 0.5;
+  at += drift * 2.2;
+  at.y = (fract((at.y - time * 0.035 * (0.4 + seed)) / area.y + 0.5) - 0.5) * area.y;
+  vec4 eye = modelViewMatrix * vec4(at, 1.0);
+  gl_Position = projectionMatrix * eye;
+  gl_PointSize = clamp(size * (0.4 + seed) * projectionMatrix[1][1] * 260.0 / -eye.z, 1.0, 14.0);
+  vGlow = (0.35 + 0.65 * seed) * (0.6 + 0.4 * sin(time * (0.5 + seed) + seed * 40.0)) * smoothstep(0.3, 1.5, -eye.z);
+}`;
+const DUST_FRAGMENT = /* glsl */ `
+uniform vec3 color;
+uniform float opacity;
+varying float vGlow;
+void main() {
+  float d = length(gl_PointCoord - 0.5) * 2.0;
+  gl_FragColor = vec4(color, opacity * vGlow * pow(max(1.0 - d, 0.0), 1.6));
 }`;
 
-/** A mesh drawn by a noise shader whose clock stands still under reduced motion. `body` and `params` must be module constants. */
-function Drift({ body, params, ...props }: ThreeElements["mesh"] & { body: string; params: ShaderMaterialParameters }) {
-  const mesh = useRef<Mesh<BufferGeometry, ShaderMaterial>>(null);
+/** Dust hanging in the air of a room; still under reduced motion. `size` is a mote's width in metres. */
+export function Dust({ count, area, position, color = "#ffe2b0", size = 0.018, opacity = 0.7 }: { count: number; area: [number, number, number]; position: [number, number, number]; color?: string; size?: number; opacity?: number }) {
+  const points = useRef<Points<BufferGeometry, ShaderMaterial>>(null);
+  const [x, y, z] = area;
+  const [geometry, material] = useMemo(() => {
+    // Golden-ratio steps scatter evenly and the same way every visit.
+    const spread = (i: number, k: number) => ((i + 1) * k) % 1;
+    const at = new Float32Array(count * 3), seed = new Float32Array(count);
+    for (let i = 0; i < count; i++) {
+      at.set([spread(i, 0.8191725134) - 0.5, spread(i, 0.6710436067) - 0.5, spread(i, 0.5497004779) - 0.5], i * 3);
+      seed[i] = spread(i, 0.6180339887);
+    }
+    const g = new BufferGeometry();
+    g.setAttribute("position", new BufferAttribute(at, 3));
+    g.setAttribute("seed", new BufferAttribute(seed, 1));
+    const m = new ShaderMaterial({
+      uniforms: { time: { value: 0 }, size: { value: size }, area: { value: new Vector3(x, y, z) }, color: { value: new Color(color) }, opacity: { value: opacity }, ...noiseUniforms() },
+      vertexShader: DUST_VERTEX,
+      fragmentShader: DUST_FRAGMENT,
+      transparent: true,
+      depthWrite: false,
+      blending: AdditiveBlending,
+    });
+    return [g, m] as const;
+  }, [count, x, y, z, color, size, opacity]);
+  useFrame((_, dt) => {
+    if (points.current && !reduced()) points.current.material.uniforms.time.value += dt;
+  });
+  // Positions are unit-sized until the shader spreads them, so three's own culling would hide them wrongly.
+  return <points ref={points} position={position} geometry={geometry} material={material} frustumCulled={false} />;
+}
+
+/**
+ * Volumetric light. A cone is a stretched cylinder one unit across, so every beam shares this march: step through
+ * the lit air between the eye and the far wall of the cone, adding up how much dust each step crosses.
+ */
+const BEAM_VERTEX = /* glsl */ `
+varying vec3 vP;
+varying vec3 vEye;
+varying vec3 vWorld;
+void main() {
+  vP = position;
+  vEye = (inverse(modelMatrix) * vec4(cameraPosition, 1.0)).xyz;
+  vWorld = (modelMatrix * vec4(position, 1.0)).xyz;
+  gl_Position = projectionMatrix * viewMatrix * vec4(vWorld, 1.0);
+}`;
+const BEAM_FRAGMENT = /* glsl */ `
+uniform float time;
+uniform float taper;
+uniform float power;
+uniform vec3 color;
+varying vec3 vP;
+varying vec3 vEye;
+varying vec3 vWorld;
+${NOISE_GLSL}
+const int STEPS = 14;
+void main() {
+  vec3 ray = vP - vEye;
+  // Enter where the eye's ray first meets the unit cylinder around the cone; leave at the far wall being drawn.
+  float a = dot(ray.xz, ray.xz), b = dot(vEye.xz, ray.xz), c = dot(vEye.xz, vEye.xz) - 1.0;
+  float enter = clamp((-b - sqrt(max(b * b - a * c, 0.0))) / max(a, 1e-5), 0.0, 1.0);
+  float stride = (1.0 - enter) / float(STEPS);
+  // A different start per pixel turns banding into fine grain.
+  float t = enter + stride * fract(52.98 * fract(dot(gl_FragCoord.xy, vec2(0.0671, 0.0058))));
+  float lit = 0.0;
+  for (int i = 0; i < STEPS; i++) {
+    vec3 p = vEye + ray * t;
+    float down = 0.5 - p.y;
+    if (down > 0.0 && down < 1.0) {
+      float r = length(p.xz) / mix(taper, 1.0, down);
+      float dust = texture(noiseMap, mix(cameraPosition, vWorld, t) * vec3(0.09, 0.05, 0.09) + vec3(0.0, time * 0.008, time * 0.005)).g;
+      lit += smoothstep(1.0, 0.25, r) * smoothstep(0.3, 0.7, dust) * (1.0 - down * down);
+    }
+    t += stride;
+  }
+  lit *= stride * length(vWorld - cameraPosition) * power;
+  gl_FragColor = vec4(color * lit, 1.0);
+}`;
+
+type BeamMesh = Mesh<BufferGeometry, ShaderMaterial>;
+
+/** A cone of lit air, `radius` wide at the bottom, standing on its base; `taper` is the top radius as a share of it. */
+export function Beam({ radius, height, taper, power, color, ref, ...props }: Omit<ThreeElements["mesh"], "ref"> & { radius: number; height: number; taper: number; power: number; color: string; ref?: (m: BeamMesh | null) => void }) {
+  const own = useRef<BeamMesh>(null);
   const material = useMemo(
     () =>
       new ShaderMaterial({
-        ...params,
-        uniforms: { time: { value: 0 }, ...noiseUniforms() },
-        vertexShader: VERTEX,
-        fragmentShader: `uniform float time;\nvarying vec3 vP;\nvarying vec3 vN;\nvarying vec3 vView;\n${NOISE_GLSL}\nvoid main() {${body}\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}`,
+        uniforms: { time: { value: 0 }, taper: { value: taper }, power: { value: power }, color: { value: new Color(color) }, ...noiseUniforms() },
+        vertexShader: BEAM_VERTEX,
+        fragmentShader: BEAM_FRAGMENT,
+        // Drawn from the inside, so the beam survives the visitor walking into it.
+        side: BackSide,
+        depthWrite: false,
+        transparent: true,
+        blending: AdditiveBlending,
       }),
-    [body, params],
+    [taper, power, color],
   );
   useFrame((_, dt) => {
-    if (mesh.current && !reduced()) mesh.current.material.uniforms.time.value += dt;
+    if (own.current && !reduced()) own.current.material.uniforms.time.value += dt;
   });
-  return <mesh {...props} ref={mesh} material={material} />;
-}
-
-const SHAFT = /* glsl */ `
-  float facing = abs(dot(normalize(vN), normalize(vView)));
-  float dust = fbm(vP * vec3(0.7, 0.35, 0.7) + vec3(0.0, time * 0.09, time * 0.04));
-  float a = smoothstep(0.3, 0.75, dust) * smoothstep(0.0, 0.7, facing) * mix(0.35, 1.0, smoothstep(-11.0, 11.0, vP.y));
-  gl_FragColor = vec4(vec3(1.0, 0.9, 0.7) * a * 0.22, 1.0);`;
-const SHAFT_PARAMS = { side: DoubleSide, depthWrite: false, transparent: true, blending: AdditiveBlending };
-
-/** Daylight from the oculus, made visible by the dust drifting through it. */
-export function Shaft(props: ThreeElements["mesh"]) {
-  return <Drift {...props} body={SHAFT} params={SHAFT_PARAMS}><cylinderGeometry args={[2.6, 4.2, 22, 48, 1, true]} /></Drift>;
+  return (
+    <mesh {...props} ref={(m: BeamMesh | null) => { own.current = m; ref?.(m); }} material={material} scale={[radius, height, radius]}>
+      <cylinderGeometry args={[taper, 1, 1, 40, 1]} />
+    </mesh>
+  );
 }

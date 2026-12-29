@@ -12,7 +12,7 @@ import { Stage } from "./Stage";
 import { Floor } from "./Floor";
 import { Spot } from "./Spot";
 import { Figure } from "./Figure";
-import { Atmosphere, Dust, Shaft } from "./Atmosphere";
+import { Atmosphere, Beam, Dust } from "./Atmosphere";
 import { CONCRETE, HALL_FLOOR, MARBLE, SCREED, YARD_FLOOR } from "./noise";
 import { SmoothScroll } from "../SmoothScroll";
 import { WINGS, type Wing } from "@/data/exhibits";
@@ -131,8 +131,10 @@ function Hall({ hovered, onHover, onEnter }: { hovered: Wing | null; onHover: (w
       <mesh rotation-x={-Math.PI / 2} position={[0, 0.03, HALL_Z]}><planeGeometry args={[9, 9]} /><meshStandardMaterial map={inscription} transparent emissiveMap={inscription} emissive="#b8975a" emissiveIntensity={0.55} roughness={0.35} polygonOffset polygonOffsetFactor={-2} /></mesh>
       {/* Ceiling with an oculus; the shaft is the hall's only daylight. */}
       <mesh rotation-x={Math.PI / 2} position={[0, 22, HALL_Z]}><ringGeometry args={[2.6, 13, 48]} /><meshStandardMaterial {...SCREED} color="#4e4b46" side={DoubleSide} /></mesh>
-      <Shaft position={[0, 11, HALL_Z]} />
-      <Dust count={260} area={[7, 20, 7]} position={[0, 10.5, HALL_Z]} size={3} />
+      <Beam position={[0, 11, HALL_Z]} radius={4.6} height={21.8} taper={0.56} power={0.075} color="#ffe6b8" />
+      {/* What spills out of the door, across the steps. */}
+      <Beam position={[0, 4.4, 3.5]} rotation-x={-1.05} radius={3.2} height={12} taper={0.3} power={0.03} color="#ffe2ae" />
+      <Dust count={260} area={[7, 20, 7]} position={[0, 10.5, HALL_Z]} size={0.03} />
       <Dust count={160} area={[24, 10, 24]} position={[0, 5, HALL_Z]} opacity={0.3} />
       <Spot position={[0, 21.5, HALL_Z]} target={[0, 0, HALL_Z]} angle={0.28} penumbra={0.5} intensity={1400} distance={30} color="#fff1d6" castShadow shadow-mapSize={[1024, 1024]} shadow-bias={-0.0006} shadow-normalBias={0.04} shadow-radius={4} shadow-camera-near={2} />
       {/* The hall's centrepiece: the oldest lost era, standing in the only daylight. */}
@@ -191,7 +193,7 @@ export function Entrance() {
           <Atmosphere sky env={0.5} bloom={0.6} vignette={0.6} />
           <Facade />
           {/* Damp ash drifting over the forecourt. */}
-          <Dust count={420} area={[70, 14, 44]} position={[0, 7, 26]} color="#d5dae4" size={5} opacity={0.45} />
+          <Dust count={420} area={[70, 14, 44]} position={[0, 7, 26]} color="#d5dae4" size={0.05} opacity={0.4} />
           <Hall hovered={hovered} onHover={setHovered} onEnter={enter} />
         </Stage>
       </div>

@@ -55,7 +55,7 @@ export function GalleryRoom({ length, children }: { length: number; children: Re
       <ambientLight intensity={0.7} />
       <hemisphereLight args={["#ffffff", "#b9a98c", 1]} />
       <Skylight />
-      <Dust count={Math.round(length * 1.5)} area={[9, 4.5, length]} position={[0, 2.4, mid]} color="#c9a864" opacity={0.35} size={1.6} />
+      <Dust count={Math.round(length * 1.5)} area={[9, 4.5, length]} position={[0, 2.4, mid]} color="#c9a864" opacity={0.4} size={0.014} />
       <Floor position={[0, 0, mid]} size={[10.4, length]} surface={GALLERY_FLOOR} color="#d9d4ca" shine={0.9} />
       {[-1, 1].map((s) => (
         <mesh key={s} position={[s * 5.2, 2.5, mid]} rotation-y={-s * Math.PI / 2}>
