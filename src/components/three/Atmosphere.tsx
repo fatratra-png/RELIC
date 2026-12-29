@@ -9,6 +9,11 @@ import { NOISE_GLSL, noiseUniforms } from "./noise";
 import { reduced } from "./rig";
 import { useLite } from "./Stage";
 
+/** By default N8AO redraws the whole scene (mirrors included) to handle transparency; our glows and shafts do not need it. */
+const skipTransparency = (pass: { autoDetectTransparency?: boolean } | null) => {
+  if (pass) pass.autoDetectTransparency = false;
+};
+
 /** Turns the sky so the sunset stands just right of the building as you arrive. */
 const SKY_TURN: [number, number, number] = [0, 1.15, 0];
 
@@ -31,7 +36,7 @@ export function Atmosphere({ env = 0.5, bloom = 0.5, vignette = 0.55, sky = fals
         <Environment files={asset("/env/church_museum_1k.hdr")} environmentIntensity={env} />
       )}
       <EffectComposer multisampling={lite ? 0 : 2}>
-        {lite ? <></> : <N8AO halfRes depthAwareUpsampling aoRadius={1.8} distanceFalloff={0.7} intensity={4} quality="performance" />}
+        {lite ? <></> : <N8AO halfRes depthAwareUpsampling aoRadius={1.8} distanceFalloff={0.7} intensity={4} quality="performance" ref={skipTransparency} />}
         <Bloom mipmapBlur luminanceThreshold={0.85} intensity={bloom} />
         <Vignette offset={0.3} darkness={vignette} />
       </EffectComposer>

@@ -9,6 +9,7 @@ import { useGSAP } from "@gsap/react";
 import { BackSide, CanvasTexture, DoubleSide, SRGBColorSpace } from "three";
 import { moveTo, type Pose } from "./rig";
 import { Stage } from "./Stage";
+import { Floor } from "./Floor";
 import { Spot } from "./Spot";
 import { Figure } from "./Figure";
 import { Atmosphere, Shaft } from "./Atmosphere";
@@ -51,7 +52,7 @@ function Facade() {
       ))}
       {/* Light spilling from the hall through the slot. */}
       <mesh position={[0, 7, -0.05]}><planeGeometry args={[3, 14]} /><meshBasicMaterial color="#f3ead6" transparent opacity={0.35} /></mesh>
-      <mesh rotation-x={-Math.PI / 2} position={[0, 0.01, 30]}><planeGeometry args={[220, 80]} /><meshStandardMaterial {...YARD_FLOOR} color="#4a4a47" /></mesh>
+      <Floor position={[0, 0.01, 30]} size={[220, 80]} surface={YARD_FLOOR} color="#4a4a47" shine={1.3} zone={[-1, 80]} />
     </group>
   );
 }
@@ -61,8 +62,6 @@ function useInscription() {
     const c = document.createElement("canvas");
     c.width = c.height = 1024;
     const x = c.getContext("2d")!;
-    x.fillStyle = "#2b2a27";
-    x.fillRect(0, 0, 1024, 1024);
     x.strokeStyle = "#8c6d33";
     x.lineWidth = 4;
     x.beginPath(); x.arc(512, 512, 470, 0, Math.PI * 2); x.stroke();
@@ -128,8 +127,8 @@ function Hall({ hovered, onHover, onEnter }: { hovered: Wing | null; onHover: (w
           </mesh>
         );
       })}
-      <mesh rotation-x={-Math.PI / 2} position={[0, 0.02, HALL_Z]}><circleGeometry args={[13, 64]} /><meshStandardMaterial {...HALL_FLOOR} color="#55524d" /></mesh>
-      <mesh rotation-x={-Math.PI / 2} position={[0, 0.03, HALL_Z]}><planeGeometry args={[9, 9]} /><meshStandardMaterial map={inscription} roughness={0.4} /></mesh>
+      <Floor position={[0, 0.02, HALL_Z]} size={[26, 26]} surface={HALL_FLOOR} color="#55524d" shine={1.4} zone={[-40, 10]} />
+      <mesh rotation-x={-Math.PI / 2} position={[0, 0.03, HALL_Z]}><planeGeometry args={[9, 9]} /><meshStandardMaterial map={inscription} transparent emissiveMap={inscription} emissive="#b8975a" emissiveIntensity={0.55} roughness={0.35} polygonOffset polygonOffsetFactor={-2} /></mesh>
       {/* Ceiling with an oculus; the shaft is the hall's only daylight. */}
       <mesh rotation-x={Math.PI / 2} position={[0, 22, HALL_Z]}><ringGeometry args={[2.6, 13, 48]} /><meshStandardMaterial {...SCREED} color="#4e4b46" side={DoubleSide} /></mesh>
       <Shaft position={[0, 11, HALL_Z]} />

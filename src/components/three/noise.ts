@@ -1,4 +1,4 @@
-import { Data3DTexture, DataUtils, HalfFloatType, LinearFilter, LinearMipmapLinearFilter, RepeatWrapping, RGFormat, type WebGLProgramParametersWithUniforms } from "three";
+import { Data3DTexture, DataUtils, HalfFloatType, LinearFilter, LinearMipmapLinearFilter, RepeatWrapping, RGFormat, type Matrix4, type Texture, type WebGLProgramParametersWithUniforms } from "three";
 
 /**
  * Tiling noise, computed once: value noise over 16 cells (red) and three octaves over 8 cells (green).
@@ -305,6 +305,35 @@ function grow(kind: keyof typeof BODIES, on?: keyof typeof TRAILS) {
           vec3 gA = cross(gY, normal), gB = cross(normal, gX);
           float gDet = dot(gX, gA) * faceDirection;
           normal = normalize(abs(gDet) * normal - sign(gDet) * ((dFdx(gHeight) + gTrack.x) * gA + (dFdy(gHeight) + gTrack.y) * gB));`,
+        );
+    },
+  };
+}
+
+export type Grown = ReturnType<typeof grow>;
+
+/** The same surface, also showing a mirrored render of the room wherever it is smooth enough to. */
+export function mirrored(surface: Grown, { texture, matrix, shine }: { texture: Texture; matrix: Matrix4; shine: number }): Grown {
+  return {
+    customProgramCacheKey: () => `${surface.customProgramCacheKey()}-mirror`,
+    onBeforeCompile: (s) => {
+      surface.onBeforeCompile(s);
+      Object.assign(s.uniforms, { mirrorMap: { value: texture }, mirrorMatrix: { value: matrix }, mirrorShine: { value: shine } });
+      s.vertexShader = s.vertexShader
+        .replace("#include <common>", "#include <common>\nuniform mat4 mirrorMatrix;\nvarying vec4 vMirror;")
+        .replace("#include <project_vertex>", "#include <project_vertex>\nvMirror = mirrorMatrix * vec4(transformed, 1.0);");
+      s.fragmentShader = s.fragmentShader
+        .replace("#include <common>", "#include <common>\nuniform sampler2D mirrorMap;\nuniform float mirrorShine;\nvarying vec4 vMirror;")
+        .replace(
+          "#include <opaque_fragment>",
+          /* glsl */ `
+          float mGloss = 1.0 - smoothstep(0.08, 0.75, roughnessFactor);
+          float mFresnel = 0.12 + 0.88 * pow(1.0 - saturate(dot(normal, normalize(vViewPosition))), 4.0);
+          // The bumps that shade the floor also bend what it reflects.
+          vec2 mUv = vMirror.xy / vMirror.w + (normal - normalize(vNormal)).xy * 0.12;
+          vec3 mRoom = textureLod(mirrorMap, mUv, roughnessFactor * 6.0).rgb;
+          outgoingLight = mix(outgoingLight, mRoom, saturate(mGloss * mFresnel * mirrorShine));
+          #include <opaque_fragment>`,
         );
     },
   };

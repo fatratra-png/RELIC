@@ -5,6 +5,7 @@ import { Clouds, Cloud } from "@react-three/drei";
 import { AdditiveBlending, CanvasTexture, DoubleSide, MathUtils, MeshBasicMaterial, MeshStandardMaterial, Object3D, Quaternion, Vector3, type BufferGeometry, type Group, type Mesh, type SpotLight } from "three";
 import type { Exhibit } from "@/data/exhibits";
 import { asset } from "@/lib/asset";
+import { Floor } from "./Floor";
 import { usePlateTexture } from "./usePlateTexture";
 import { reduced } from "./rig";
 import { Figure, bronze, resin } from "./Figure";
@@ -92,10 +93,7 @@ export function VaultRoom({ length, works, hovered, children }: { length: number
       <fog attach="fog" args={["#000", 4, 30]} />
       <ambientLight intensity={0.25} />
       <hemisphereLight args={["#9aa3ad", "#000", 0.5]} />
-      <mesh rotation-x={-Math.PI / 2} position={[0, 0, mid]}>
-        <planeGeometry args={[14, length]} />
-        <meshStandardMaterial {...VAULT_FLOOR} color="#a39d92" />
-      </mesh>
+      <Floor position={[0, 0, mid]} size={[14, length]} surface={VAULT_FLOOR} color="#a39d92" shine={1.6} />
       {/* Board-formed concrete walls: stepped slabs of uneven depth. */}
       {Array.from({ length: Math.ceil(length / 3) }, (_, i) =>
         [-1, 1].map((s) => (

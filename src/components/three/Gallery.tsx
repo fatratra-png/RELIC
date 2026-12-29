@@ -4,6 +4,7 @@ import { useFrame } from "@react-three/fiber";
 import { AdditiveBlending, CanvasTexture, Object3D, type DirectionalLight } from "three";
 import type { Exhibit } from "@/data/exhibits";
 import { GALLERY_FLOOR, PLASTER, POLISH, SCREED } from "./noise";
+import { Floor } from "./Floor";
 import { usePlateTexture } from "./usePlateTexture";
 
 const WALL = "#ecebe6";
@@ -53,10 +54,7 @@ export function GalleryRoom({ length, children }: { length: number; children: Re
       <ambientLight intensity={0.7} />
       <hemisphereLight args={["#ffffff", "#b9a98c", 1]} />
       <Skylight />
-      <mesh rotation-x={-Math.PI / 2} position={[0, 0, mid]}>
-        <planeGeometry args={[10.4, length]} />
-        <meshStandardMaterial {...GALLERY_FLOOR} color="#d9d4ca" />
-      </mesh>
+      <Floor position={[0, 0, mid]} size={[10.4, length]} surface={GALLERY_FLOOR} color="#d9d4ca" shine={0.9} />
       {[-1, 1].map((s) => (
         <mesh key={s} position={[s * 5.2, 2.5, mid]} rotation-y={-s * Math.PI / 2}>
           <planeGeometry args={[length, 5]} />
