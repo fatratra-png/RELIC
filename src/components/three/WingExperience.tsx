@@ -104,7 +104,7 @@ export function WingExperience({ wing }: { wing: Wing }) {
         <Canvas dpr={[1, 1.75]} camera={{ fov: 55, near: 0.1, far: 120 }}>
           <CameraRig rig={rig} />
           <Suspense fallback={null}>
-          <Atmosphere env={dark ? 0.12 : 0.6} bloom={dark ? 0.8 : 0.25} vignette={dark ? 0.75 : 0.35} />
+          <Atmosphere env={dark ? 0.12 : 0.15} bloom={dark ? 0.8 : 0.25} vignette={dark ? 0.75 : 0.35} />
           {dark ? (
             <VaultRoom length={n * SPACING + 20}>
               {exhibits.map((e, i) => (

@@ -7,17 +7,17 @@ import { AnimatePresence, motion } from "framer-motion";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
-import { BackSide, CanvasTexture, DoubleSide, SRGBColorSpace, AdditiveBlending } from "three";
+import { BackSide, CanvasTexture, DoubleSide, SRGBColorSpace } from "three";
 import { CameraRig, moveTo, type Pose } from "./rig";
 import { Spot } from "./Spot";
-import { Figure, useSurface } from "./Figure";
-import { Atmosphere } from "./Atmosphere";
+import { Figure } from "./Figure";
+import { Atmosphere, Shaft, Sky } from "./Atmosphere";
+import { CONCRETE, PLASTER, SCREED, TERRAZZO } from "./noise";
 import { SmoothScroll } from "../SmoothScroll";
 import { WINGS, type Wing } from "@/data/exhibits";
 
 gsap.registerPlugin(ScrollTrigger, useGSAP);
 
-const CONCRETE = "#9a9a96";
 const HALL_Z = -17;
 const GATES: Record<Wing, { x: number; href: string }> = {
   internet: { x: -5, href: "/internet-age/" },
@@ -33,27 +33,25 @@ const POSES: Pose[] = [
 ];
 
 function Facade() {
-  const slab = useSurface("concrete_slab_wall", 6, 6);
-  const CONCRETE_MAT = { ...slab, color: CONCRETE, roughness: 0.95 };
   return (
     <group>
       {/* Two monolithic wings of wall leave a single tall slot: the only way in. */}
-      <mesh position={[-15.75, 15, -2]}><boxGeometry args={[28.5, 30, 4]} /><meshStandardMaterial {...CONCRETE_MAT} /></mesh>
-      <mesh position={[15.75, 15, -2]}><boxGeometry args={[28.5, 30, 4]} /><meshStandardMaterial {...CONCRETE_MAT} /></mesh>
-      <mesh position={[0, 22, -2]}><boxGeometry args={[3, 16, 4]} /><meshStandardMaterial {...CONCRETE_MAT} /></mesh>
+      <mesh position={[-15.75, 15, -2]}><boxGeometry args={[28.5, 30, 4]} /><meshStandardMaterial {...CONCRETE} color="#9a9a96" /></mesh>
+      <mesh position={[15.75, 15, -2]}><boxGeometry args={[28.5, 30, 4]} /><meshStandardMaterial {...CONCRETE} color="#9a9a96" /></mesh>
+      <mesh position={[0, 22, -2]}><boxGeometry args={[3, 16, 4]} /><meshStandardMaterial {...CONCRETE} color="#9a9a96" /></mesh>
       {/* Cantilevered roof slab. */}
-      <mesh position={[0, 30.6, 3]}><boxGeometry args={[66, 1.2, 14]} /><meshStandardMaterial color="#5f5c56" roughness={0.9} /></mesh>
+      <mesh position={[0, 30.6, 3]}><boxGeometry args={[66, 1.2, 14]} /><meshStandardMaterial {...CONCRETE} color="#5f5c56" /></mesh>
       {/* Recessed fins, read as shadow lines in the low light. */}
       {Array.from({ length: 14 }, (_, i) => {
         const x = (i < 7 ? -1 : 1) * (5 + (i % 7) * 4);
-        return <mesh key={i} position={[x, 13, 0.2]}><boxGeometry args={[0.5, 26, 0.6]} /><meshStandardMaterial color="#6c6962" roughness={1} /></mesh>;
+        return <mesh key={i} position={[x, 13, 0.2]}><boxGeometry args={[0.5, 26, 0.6]} /><meshStandardMaterial {...CONCRETE} color="#6c6962" /></mesh>;
       })}
       {[0, 1, 2].map((i) => (
-        <mesh key={i} position={[0, 0.15 + i * 0.3, 3.6 - i * 0.9]}><boxGeometry args={[18 - i * 3, 0.3, 1]} /><meshStandardMaterial color="#8a877f" roughness={0.9} /></mesh>
+        <mesh key={i} position={[0, 0.15 + i * 0.3, 3.6 - i * 0.9]}><boxGeometry args={[18 - i * 3, 0.3, 1]} /><meshStandardMaterial {...SCREED} color="#8a877f" /></mesh>
       ))}
       {/* Light spilling from the hall through the slot. */}
       <mesh position={[0, 7, -0.05]}><planeGeometry args={[3, 14]} /><meshBasicMaterial color="#f3ead6" transparent opacity={0.35} /></mesh>
-      <mesh rotation-x={-Math.PI / 2} position={[0, 0.01, 30]}><planeGeometry args={[220, 80]} /><meshStandardMaterial color="#2a2a28" roughness={0.85} /></mesh>
+      <mesh rotation-x={-Math.PI / 2} position={[0, 0.01, 30]}><planeGeometry args={[220, 80]} /><meshStandardMaterial {...SCREED} color="#4a4a47" /></mesh>
     </group>
   );
 }
@@ -97,9 +95,9 @@ function Gate({ wing, hovered, onHover, onEnter }: { wing: Wing; hovered: boolea
       onPointerOut={() => { onHover(null); document.body.style.cursor = ""; }}
       onClick={(e) => { e.stopPropagation(); onEnter(wing); }}
     >
-      <mesh position={[-2.1, 4, 0]}><boxGeometry args={[1, 8, 1.4]} /><meshStandardMaterial color={frame} roughness={0.7} /></mesh>
-      <mesh position={[2.1, 4, 0]}><boxGeometry args={[1, 8, 1.4]} /><meshStandardMaterial color={frame} roughness={0.7} /></mesh>
-      <mesh position={[0, 8.5, 0]}><boxGeometry args={[5.2, 1, 1.4]} /><meshStandardMaterial color={frame} roughness={0.7} /></mesh>
+      <mesh position={[-2.1, 4, 0]}><boxGeometry args={[1, 8, 1.4]} /><meshStandardMaterial {...PLASTER} color={frame} /></mesh>
+      <mesh position={[2.1, 4, 0]}><boxGeometry args={[1, 8, 1.4]} /><meshStandardMaterial {...PLASTER} color={frame} /></mesh>
+      <mesh position={[0, 8.5, 0]}><boxGeometry args={[5.2, 1, 1.4]} /><meshStandardMaterial {...PLASTER} color={frame} /></mesh>
       {light ? (
         <>
           <mesh position={[0, 4, -0.3]}><planeGeometry args={[3.2, 8]} /><meshStandardMaterial color="#ffffff" emissive="#fbfaf4" emissiveIntensity={hovered ? 2.2 : 1.4} /></mesh>
@@ -118,27 +116,26 @@ function Gate({ wing, hovered, onHover, onEnter }: { wing: Wing; hovered: boolea
 
 function Hall({ hovered, onHover, onEnter }: { hovered: Wing | null; onHover: (w: Wing | null) => void; onEnter: (w: Wing) => void }) {
   const inscription = useInscription();
-  const wall = useSurface("concrete_slab_wall", 8, 4);
-  const floor = useSurface("concrete_floor_02", 6, 6);
   return (
     <group>
-      <mesh position={[0, 11, HALL_Z]}><cylinderGeometry args={[13, 13, 22, 48, 1, true]} /><meshStandardMaterial {...wall} color="#8d8c88" roughness={0.95} side={BackSide} /></mesh>
-      {Array.from({ length: 20 }, (_, i) => {
-        const a = (i / 20) * Math.PI * 2;
+      <mesh position={[0, 11, HALL_Z]}><cylinderGeometry args={[13, 13, 22, 48, 1, true]} /><meshStandardMaterial {...CONCRETE} color="#8d8c88" side={BackSide} /></mesh>
+      {/* 20 bays; the first is left open, because it is the doorway. */}
+      {Array.from({ length: 19 }, (_, i) => {
+        const a = ((i + 1) / 20) * Math.PI * 2;
         return (
           <mesh key={i} position={[Math.sin(a) * 12.6, 11, HALL_Z + Math.cos(a) * 12.6]} rotation-y={a}>
-            <boxGeometry args={[0.8, 22, 0.6]} /><meshStandardMaterial color="#5d5a55" roughness={1} />
+            <boxGeometry args={[0.8, 22, 0.6]} /><meshStandardMaterial {...CONCRETE} color="#5d5a55" />
           </mesh>
         );
       })}
-      <mesh rotation-x={-Math.PI / 2} position={[0, 0.02, HALL_Z]}><circleGeometry args={[13, 64]} /><meshStandardMaterial {...floor} color="#55524d" roughness={0.3} metalness={0.15} /></mesh>
+      <mesh rotation-x={-Math.PI / 2} position={[0, 0.02, HALL_Z]}><circleGeometry args={[13, 64]} /><meshStandardMaterial {...TERRAZZO} color="#55524d" /></mesh>
       <mesh rotation-x={-Math.PI / 2} position={[0, 0.03, HALL_Z]}><planeGeometry args={[9, 9]} /><meshStandardMaterial map={inscription} roughness={0.4} /></mesh>
       {/* Ceiling with an oculus; the shaft is the hall's only daylight. */}
-      <mesh rotation-x={Math.PI / 2} position={[0, 22, HALL_Z]}><ringGeometry args={[2.6, 13, 48]} /><meshStandardMaterial color="#4e4b46" side={DoubleSide} /></mesh>
-      <mesh position={[0, 11, HALL_Z]}><cylinderGeometry args={[2.6, 4.2, 22, 32, 1, true]} /><meshBasicMaterial color="#fff3da" transparent opacity={0.06} blending={AdditiveBlending} depthWrite={false} side={DoubleSide} /></mesh>
+      <mesh rotation-x={Math.PI / 2} position={[0, 22, HALL_Z]}><ringGeometry args={[2.6, 13, 48]} /><meshStandardMaterial {...SCREED} color="#4e4b46" side={DoubleSide} /></mesh>
+      <Shaft position={[0, 11, HALL_Z]} />
       <Spot position={[0, 21.5, HALL_Z]} target={[0, 0, HALL_Z]} angle={0.28} penumbra={0.5} intensity={900} distance={30} color="#fff1d6" />
       {/* The hall's centrepiece: the oldest lost era, standing in the only daylight. */}
-      <mesh position={[0, 0.3, HALL_Z]}><cylinderGeometry args={[3.4, 3.6, 0.6, 48]} /><meshStandardMaterial color="#3b3935" roughness={0.6} /></mesh>
+      <mesh position={[0, 0.3, HALL_Z]}><cylinderGeometry args={[3.4, 3.6, 0.6, 48]} /><meshStandardMaterial {...CONCRETE} color="#6b675f" /></mesh>
       <Figure model="trex" height={4.6} clip="TRex_Idle" play position={[0, 0.6, HALL_Z]} rotation-y={0.6} />
       <Gate wing="internet" hovered={hovered === "internet"} onHover={onHover} onEnter={onEnter} />
       <Gate wing="forgotten" hovered={hovered === "forgotten"} onHover={onHover} onEnter={onEnter} />
@@ -191,6 +188,7 @@ export function Entrance() {
           <CameraRig rig={rig} />
           <Suspense fallback={null}>
             <Atmosphere env={0.35} bloom={0.6} vignette={0.6} />
+            <Sky />
             <Facade />
             <Hall hovered={hovered} onHover={setHovered} onEnter={enter} />
           </Suspense>

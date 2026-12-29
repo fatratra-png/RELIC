@@ -19,7 +19,9 @@ The museum's lore is fiction set in 2067. Historical context on real people and 
 
 **3D models (CC0):** T-Rex, Velociraptor, Business Man, Hoodie Character and Casual Character by [Quaternius](https://quaternius.com) via [Poly Pizza](https://poly.pizza). Classic Laptop and Metal Office Desk from [Poly Haven](https://polyhaven.com).
 
-**Textures and lighting (CC0):** concrete_slab_wall, concrete_floor_02, marble_01 and the church_museum HDRI from [Poly Haven](https://polyhaven.com).
+**Materials:** concrete, terrazzo, marble, plaster, bronze and the sky are procedural noise, written in `src/components/three/noise.ts`.
+
+**Lighting (CC0):** the church_museum HDRI from [Poly Haven](https://polyhaven.com).
 
 **Photographs (Wikimedia Commons):**
 - First iPhone at Macworld 2007, ArnoldReinhold, CC BY-SA 4.0

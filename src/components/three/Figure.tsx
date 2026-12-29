@@ -1,11 +1,12 @@
 "use client";
 import { useEffect, useMemo, type ComponentProps } from "react";
 import { useFrame } from "@react-three/fiber";
-import { useGLTF, useTexture } from "@react-three/drei";
-import { AnimationMixer, Box3, MeshStandardMaterial, RepeatWrapping, SRGBColorSpace, Vector3, type Material, type Mesh, type Object3D, type SkinnedMesh } from "three";
+import { useGLTF } from "@react-three/drei";
+import { AnimationMixer, Box3, MeshStandardMaterial, Vector3, type Material, type Mesh, type Object3D, type SkinnedMesh } from "three";
 import { clone } from "three/examples/jsm/utils/SkeletonUtils.js";
 import { asset } from "@/lib/asset";
 import { reduced } from "./rig";
+import { PATINA } from "./noise";
 
 /** CC0 models (Quaternius via poly.pizza, Poly Haven). Credits live in the README. */
 export const MODELS = {
@@ -83,28 +84,6 @@ export function Figure({
   );
 }
 
-/** Poly Haven PBR set (diffuse, normal, roughness), tiled. */
-export function useSurface(name: string, repeatX = 1, repeatY = repeatX) {
-  const base = useTexture({
-    map: asset(`/textures/${name}/diff.jpg`),
-    normalMap: asset(`/textures/${name}/nor.jpg`),
-    roughnessMap: asset(`/textures/${name}/rough.jpg`),
-  });
-  return useMemo(() => {
-    const out = Object.fromEntries(
-      Object.entries(base).map(([k, t]) => {
-        const c = t.clone();
-        c.wrapS = c.wrapT = RepeatWrapping;
-        c.repeat.set(repeatX, repeatY);
-        if (k === "map") c.colorSpace = SRGBColorSpace;
-        c.needsUpdate = true;
-        return [k, c];
-      }),
-    );
-    return out as typeof base;
-  }, [base, repeatX, repeatY]);
-}
-
-export const bronze = () => new MeshStandardMaterial({ color: "#7a5c34", metalness: 1, roughness: 0.38 });
+export const bronze = () => Object.assign(new MeshStandardMaterial({ color: "#7a5c34", metalness: 1 }), PATINA);
 export const resin = () => new MeshStandardMaterial({ color: "#cfc7b4", roughness: 0.7 });
 

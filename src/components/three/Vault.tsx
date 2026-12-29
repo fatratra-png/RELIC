@@ -8,7 +8,8 @@ import { asset } from "@/lib/asset";
 import { usePlateTexture } from "./usePlateTexture";
 import { reduced } from "./rig";
 import { Spot } from "./Spot";
-import { Figure, bronze, resin, useSurface } from "./Figure";
+import { Figure, bronze, resin } from "./Figure";
+import { CONCRETE, MARBLE, SCREED } from "./noise";
 
 const SODIUM = "#ffd9a0";
 const BRASS = { color: "#b08d57", metalness: 1, roughness: 0.32 } as const;
@@ -19,8 +20,6 @@ export const MONUMENTS = new Set<Exhibit["art"]>(["statues", "toppling", "smoke"
 
 export function VaultRoom({ length, children }: { length: number; children: ReactNode }) {
   const mid = -length / 2 + 10;
-  const floor = useSurface("concrete_floor_02", 4, length / 4);
-  const wall = useSurface("concrete_slab_wall", 1, 3);
   return (
     <group>
       <color attach="background" args={["#000"]} />
@@ -29,21 +28,21 @@ export function VaultRoom({ length, children }: { length: number; children: Reac
       <hemisphereLight args={["#9aa3ad", "#000", 0.5]} />
       <mesh rotation-x={-Math.PI / 2} position={[0, 0, mid]}>
         <planeGeometry args={[14, length]} />
-        <meshStandardMaterial {...floor} color="#6b6862" metalness={0.2} />
+        <meshStandardMaterial {...SCREED} color="#6b6862" />
       </mesh>
       {/* Board-formed concrete walls: stepped slabs of uneven depth. */}
       {Array.from({ length: Math.ceil(length / 3) }, (_, i) =>
         [-1, 1].map((s) => (
           <mesh key={`${i}${s}`} position={[s * (6.4 + ((i * 7 + (s + 1) * 3) % 5) * 0.12), 4, 8 - i * 3]}>
             <boxGeometry args={[0.6, 8, 2.9]} />
-            <meshStandardMaterial {...wall} color="#8a8781" />
+            <meshStandardMaterial {...CONCRETE} color="#8a8781" />
           </mesh>
         )),
       )}
       {Array.from({ length: Math.ceil(length / 6) }, (_, i) => (
         <mesh key={`b${i}`} position={[0, 7.6, 6 - i * 6]}>
           <boxGeometry args={[13.6, 0.7, 0.9]} />
-          <meshStandardMaterial {...wall} color="#5b5955" />
+          <meshStandardMaterial {...CONCRETE} color="#5b5955" />
         </mesh>
       ))}
       {children}
@@ -145,7 +144,7 @@ function SmallArtifact({ exhibit, side, x, z, onInspect }: Placement) {
     <group position={[x, 0, z]}>
       <mesh position-y={0.55}>
         <boxGeometry args={[1, 1.1, 1]} />
-        <meshStandardMaterial color="#34322e" roughness={0.9} />
+        <meshStandardMaterial {...CONCRETE} color="#4a4741" />
       </mesh>
       <mesh position-y={1.105}>
         <boxGeometry args={[1.02, 0.01, 1.02]} />
@@ -198,7 +197,7 @@ function Toppling() {
   });
   return (
     <group>
-      <mesh position={[0, 0.25, -0.9]}><boxGeometry args={[1.2, 0.5, 1.2]} /><meshStandardMaterial color="#4a4743" roughness={0.9} /></mesh>
+      <mesh position={[0, 0.25, -0.9]}><boxGeometry args={[1.2, 0.5, 1.2]} /><meshStandardMaterial {...CONCRETE} color="#5b5751" /></mesh>
       <group ref={statue} position={[0, 0.5, -0.9]}>
         <Figure model="suit" height={1.9} clip="Idle_Neutral" material={mat} />
       </group>
@@ -216,12 +215,11 @@ function Toppling() {
 }
 
 function SmokedFace() {
-  const marble = useSurface("marble_01", 1);
-  const stone = useMemo(() => new MeshStandardMaterial({ ...marble, color: "#9b9893" }), [marble]);
+  const stone = useMemo(() => Object.assign(new MeshStandardMaterial({ color: "#c4c0b8" }), MARBLE), []);
   const veil = useMemo(() => new MeshStandardMaterial({ color: "#5d5b57", roughness: 1 }), []);
   return (
     <group>
-      <mesh position-y={0.4}><boxGeometry args={[1, 0.8, 1]} /><meshStandardMaterial {...marble} color="#6e6b66" /></mesh>
+      <mesh position-y={0.4}><boxGeometry args={[1, 0.8, 1]} /><meshStandardMaterial {...MARBLE} color="#8d8983" /></mesh>
       <Figure model="suit" height={1.85} clip="Idle_Neutral" material={stone} position-y={0.8} />
       {/* Censorship is guaranteed by the solid veil; the clouds only give it motion. */}
       <mesh position={[0, 2.5, 0.02]} material={veil}><sphereGeometry args={[0.2, 24, 24]} /></mesh>
@@ -242,7 +240,7 @@ function Monument({ exhibit, side, x, z, onInspect }: Placement) {
       <group {...bind(() => onInspect(exhibit.id))}>
         {exhibit.art === "statues" && (
           <group>
-            <mesh position-y={0.3}><boxGeometry args={[3.2, 0.6, 1.1]} /><meshStandardMaterial color="#3d3b37" roughness={0.85} /></mesh>
+            <mesh position-y={0.3}><boxGeometry args={[3.2, 0.6, 1.1]} /><meshStandardMaterial {...CONCRETE} color="#524f49" /></mesh>
             {[-1, 0, 1].map((i) => (
               <Figure key={i} model="suit" height={1.85} clip="Idle_Neutral" at={i * 0.4 + 0.5} material={mat} hide={/Head/} position={[i * 1, 0.6, 0]} />
             ))}
@@ -252,7 +250,7 @@ function Monument({ exhibit, side, x, z, onInspect }: Placement) {
         {exhibit.art === "smoke" && <SmokedFace />}
         {exhibit.art === "fossil" && (
           <group>
-            <mesh position-y={0.15}><boxGeometry args={[3.4, 0.3, 1.8]} /><meshStandardMaterial color="#3d3b37" roughness={0.85} /></mesh>
+            <mesh position-y={0.15}><boxGeometry args={[3.4, 0.3, 1.8]} /><meshStandardMaterial {...CONCRETE} color="#524f49" /></mesh>
             <Figure model="trex" height={2.3} clip="TRex_Idle" play position={[-0.4, 0.3, 0]} rotation-y={0.5} />
             <Figure model="raptor" height={0.8} clip="Velociraptor_Idle" play position={[1.2, 0.3, 0.4]} rotation-y={-0.8} />
           </group>

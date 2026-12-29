@@ -2,7 +2,7 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { AdditiveBlending, CanvasTexture } from "three";
 import type { Exhibit } from "@/data/exhibits";
-import { useSurface } from "./Figure";
+import { PLASTER, SCREED, TERRAZZO } from "./noise";
 import { usePlateTexture } from "./usePlateTexture";
 
 const WALL = "#ecebe6";
@@ -14,8 +14,8 @@ function useWash() {
     c.width = 256;
     c.height = 320;
     const x = c.getContext("2d")!;
-    const g = x.createRadialGradient(128, 40, 10, 128, 120, 200);
-    g.addColorStop(0, "rgba(255,248,232,.55)");
+    const g = x.createRadialGradient(128, 90, 10, 128, 128, 126);
+    g.addColorStop(0, "rgba(255,244,222,.3)");
     g.addColorStop(1, "rgba(255,248,232,0)");
     x.fillStyle = g;
     x.fillRect(0, 0, 256, 320);
@@ -25,22 +25,21 @@ function useWash() {
 
 export function GalleryRoom({ length, children }: { length: number; children: ReactNode }) {
   const mid = -length / 2 + 10;
-  const floor = useSurface("concrete_floor_02", 3, length / 3);
   return (
     <group>
       <color attach="background" args={[WALL]} />
       <fog attach="fog" args={[WALL, 18, 60]} />
-      <ambientLight intensity={1.1} />
-      <hemisphereLight args={["#ffffff", "#b9a98c", 1.2]} />
-      <directionalLight position={[2, 10, 4]} intensity={0.8} />
+      <ambientLight intensity={0.9} />
+      <hemisphereLight args={["#ffffff", "#b9a98c", 1]} />
+      <directionalLight position={[2, 10, 4]} intensity={0.5} />
       <mesh rotation-x={-Math.PI / 2} position={[0, 0, mid]}>
         <planeGeometry args={[10.4, length]} />
-        <meshStandardMaterial {...floor} color="#d9d4ca" roughness={0.35} />
+        <meshStandardMaterial {...TERRAZZO} color="#d9d4ca" />
       </mesh>
       {[-1, 1].map((s) => (
         <mesh key={s} position={[s * 5.2, 2.5, mid]} rotation-y={-s * Math.PI / 2}>
           <planeGeometry args={[length, 5]} />
-          <meshStandardMaterial color={WALL} roughness={1} />
+          <meshStandardMaterial {...PLASTER} color={WALL} />
         </mesh>
       ))}
       {/* Skirting shadow gap where wall meets floor. */}
@@ -63,7 +62,7 @@ export function GalleryRoom({ length, children }: { length: number; children: Re
       {Array.from({ length: Math.floor(length / 24) }, (_, i) => (
         <mesh key={i} position={[0, 0.23, -4 - i * 24]}>
           <boxGeometry args={[0.9, 0.46, 2.6]} />
-          <meshStandardMaterial color="#d8d6cf" roughness={0.8} />
+          <meshStandardMaterial {...SCREED} color="#d8d6cf" />
         </mesh>
       ))}
       {children}
