@@ -5,7 +5,7 @@ import { Environment } from "@react-three/drei";
 import { EffectComposer, Bloom, Vignette } from "@react-three/postprocessing";
 import { AdditiveBlending, BackSide, DoubleSide, ShaderMaterial, type BufferGeometry, type Mesh, type ShaderMaterialParameters } from "three";
 import { asset } from "@/lib/asset";
-import { NOISE_GLSL } from "./noise";
+import { NOISE_GLSL, noiseUniforms } from "./noise";
 import { reduced } from "./rig";
 
 /** Shared lens: image-based lighting from a CC0 museum HDRI, a soft bloom on light sources, and a vignette. */
@@ -40,7 +40,7 @@ function Drift({ body, params, ...props }: ThreeElements["mesh"] & { body: strin
     () =>
       new ShaderMaterial({
         ...params,
-        uniforms: { time: { value: 0 } },
+        uniforms: { time: { value: 0 }, ...noiseUniforms() },
         vertexShader: VERTEX,
         fragmentShader: `uniform float time;\nvarying vec3 vP;\nvarying vec3 vN;\nvarying vec3 vView;\n${NOISE_GLSL}\nvoid main() {${body}\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}`,
       }),
@@ -57,8 +57,8 @@ const SKY = /* glsl */ `
   // Project onto a flat cloud deck so the banks converge at the horizon.
   vec2 deck = d.xz / max(d.y + 0.12, 0.05);
   vec3 p = vec3(deck * 0.9, 0.0) + vec3(time * 0.012, 0.0, time * 0.006);
-  float warp = fbm(p + 3.0, 0.0);
-  float bank = fbm(p * 1.6 + warp * 2.2, 0.0);
+  float warp = fbm(p + 3.0);
+  float bank = fbm(p * 1.6 + warp * 2.2);
   float cover = smoothstep(0.36, 0.72, bank);
   vec3 col = mix(vec3(0.012, 0.015, 0.021), vec3(0.11, 0.12, 0.14), cover);
   // Last daylight under the clouds, low and behind the building.
@@ -74,7 +74,7 @@ export function Sky() {
 
 const SHAFT = /* glsl */ `
   float facing = abs(dot(normalize(vN), normalize(vView)));
-  float dust = fbm(vP * vec3(0.7, 0.35, 0.7) + vec3(0.0, time * 0.09, time * 0.04), 0.0);
+  float dust = fbm(vP * vec3(0.7, 0.35, 0.7) + vec3(0.0, time * 0.09, time * 0.04));
   float a = smoothstep(0.3, 0.75, dust) * smoothstep(0.0, 0.7, facing) * mix(0.35, 1.0, smoothstep(-11.0, 11.0, vP.y));
   gl_FragColor = vec4(vec3(1.0, 0.9, 0.7) * a * 0.22, 1.0);`;
 const SHAFT_PARAMS = { side: DoubleSide, depthWrite: false, transparent: true, blending: AdditiveBlending };

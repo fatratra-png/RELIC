@@ -19,6 +19,17 @@ export const MODELS = {
   laptop: "/models/classic_laptop/classic_laptop.gltf",
 } as const;
 
+/** The models ship with one roughness for everything; eyes and claws should gleam, cloth should not. First match wins. */
+const ROUGHNESS: [RegExp, number][] = [
+  [/^Eye$/, 0.08],
+  [/^Black$|^Red$/, 0.2],
+  [/^Skin/, 0.48],
+  [/^Hair|^Eyebrows/, 0.6],
+  [/Green|Yellow|Brown$/, 0.5],
+  [/^Suit|^Tie/, 0.8],
+  [/^White|Purple|Blue|Red_Dark/, 0.95],
+];
+
 type GroupProps = Omit<ComponentProps<"group">, "children">;
 
 /** Scales a freshly cloned scene so its bounding box is `height` tall and its feet sit on y = 0. */
@@ -57,6 +68,14 @@ export function Figure({
       if (!m.isMesh) return;
       if (hide?.test(m.name)) m.visible = false;
       if (material) m.material = material;
+      else if (m.material instanceof MeshStandardMaterial) {
+        const { name } = m.material;
+        const rule = ROUGHNESS.find(([match]) => match.test(name));
+        if (rule) {
+          m.material = m.material.clone();
+          (m.material as MeshStandardMaterial).roughness = rule[1];
+        }
+      }
     });
     normalise(s, height);
     return s;

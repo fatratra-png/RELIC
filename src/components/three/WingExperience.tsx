@@ -1,5 +1,5 @@
 "use client";
-import { Suspense, useCallback, useRef, useState } from "react";
+import { Suspense, useCallback, useMemo, useRef, useState } from "react";
 import { Canvas } from "@react-three/fiber";
 import { AnimatePresence, motion } from "framer-motion";
 import { gsap } from "gsap";
@@ -50,6 +50,8 @@ export function WingExperience({ wing }: { wing: Wing }) {
   const root = useRef<HTMLDivElement>(null);
   const progress = useRef(0);
   const inspecting = useRef(false);
+  const hovered = useRef<string | null>(null);
+  const works = useMemo(() => EXHIBITS.filter((e) => e.wing === wing).map((exhibit, i) => ({ exhibit, ...slot(i, wing) })), [wing]);
   const [rig] = useState<Pose>(() => ({ ...aislePose(0, wing), pz: START + 6 }));
   const [active, setActive] = useState(0);
   const [started, setStarted] = useState(false);
@@ -106,9 +108,9 @@ export function WingExperience({ wing }: { wing: Wing }) {
           <Suspense fallback={null}>
           <Atmosphere env={dark ? 0.12 : 0.15} bloom={dark ? 0.8 : 0.25} vignette={dark ? 0.75 : 0.35} />
           {dark ? (
-            <VaultRoom length={n * SPACING + 20}>
-              {exhibits.map((e, i) => (
-                <Artifact key={e.id} exhibit={e} {...slot(i, wing)} onInspect={inspect} />
+            <VaultRoom length={n * SPACING + 20} works={works} hovered={hovered}>
+              {works.map((w) => (
+                <Artifact key={w.exhibit.id} {...w} hovered={hovered} onInspect={inspect} />
               ))}
             </VaultRoom>
           ) : (

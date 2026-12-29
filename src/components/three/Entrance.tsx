@@ -12,7 +12,7 @@ import { CameraRig, moveTo, type Pose } from "./rig";
 import { Spot } from "./Spot";
 import { Figure } from "./Figure";
 import { Atmosphere, Shaft, Sky } from "./Atmosphere";
-import { CONCRETE, HALL_FLOOR, PLASTER, SCREED, YARD_FLOOR } from "./noise";
+import { CONCRETE, HALL_FLOOR, MARBLE, SCREED, YARD_FLOOR } from "./noise";
 import { SmoothScroll } from "../SmoothScroll";
 import { WINGS, type Wing } from "@/data/exhibits";
 
@@ -87,7 +87,7 @@ function useInscription() {
 function Gate({ wing, hovered, onHover, onEnter }: { wing: Wing; hovered: boolean; onHover: (w: Wing | null) => void; onEnter: (w: Wing) => void }) {
   const { x } = GATES[wing];
   const light = wing === "internet";
-  const frame = light ? "#e8e6df" : "#1b1b1a";
+  const frame = light ? "#e8e6df" : "#2b2a28";
   return (
     <group
       position={[x, 0, HALL_Z - 11.5]}
@@ -95,9 +95,9 @@ function Gate({ wing, hovered, onHover, onEnter }: { wing: Wing; hovered: boolea
       onPointerOut={() => { onHover(null); document.body.style.cursor = ""; }}
       onClick={(e) => { e.stopPropagation(); onEnter(wing); }}
     >
-      <mesh position={[-2.1, 4, 0]}><boxGeometry args={[1, 8, 1.4]} /><meshStandardMaterial {...PLASTER} color={frame} /></mesh>
-      <mesh position={[2.1, 4, 0]}><boxGeometry args={[1, 8, 1.4]} /><meshStandardMaterial {...PLASTER} color={frame} /></mesh>
-      <mesh position={[0, 8.5, 0]}><boxGeometry args={[5.2, 1, 1.4]} /><meshStandardMaterial {...PLASTER} color={frame} /></mesh>
+      <mesh position={[-2.1, 4, 0]}><boxGeometry args={[1, 8, 1.4]} /><meshStandardMaterial {...MARBLE} color={frame} /></mesh>
+      <mesh position={[2.1, 4, 0]}><boxGeometry args={[1, 8, 1.4]} /><meshStandardMaterial {...MARBLE} color={frame} /></mesh>
+      <mesh position={[0, 8.5, 0]}><boxGeometry args={[5.2, 1, 1.4]} /><meshStandardMaterial {...MARBLE} color={frame} /></mesh>
       {light ? (
         <>
           <mesh position={[0, 4, -0.3]}><planeGeometry args={[3.2, 8]} /><meshStandardMaterial color="#ffffff" emissive="#fbfaf4" emissiveIntensity={hovered ? 2.2 : 1.4} /></mesh>
@@ -135,7 +135,7 @@ function Hall({ hovered, onHover, onEnter }: { hovered: Wing | null; onHover: (w
       <Shaft position={[0, 11, HALL_Z]} />
       <Spot position={[0, 21.5, HALL_Z]} target={[0, 0, HALL_Z]} angle={0.28} penumbra={0.5} intensity={900} distance={30} color="#fff1d6" />
       {/* The hall's centrepiece: the oldest lost era, standing in the only daylight. */}
-      <mesh position={[0, 0.3, HALL_Z]}><cylinderGeometry args={[3.4, 3.6, 0.6, 48]} /><meshStandardMaterial {...CONCRETE} color="#6b675f" /></mesh>
+      <mesh position={[0, 0.3, HALL_Z]}><cylinderGeometry args={[3.4, 3.6, 0.6, 48]} /><meshStandardMaterial {...MARBLE} color="#6b675f" /></mesh>
       <Figure model="trex" height={4.6} clip="TRex_Idle" play position={[0, 0.6, HALL_Z]} rotation-y={0.6} />
       <Gate wing="internet" hovered={hovered === "internet"} onHover={onHover} onEnter={onEnter} />
       <Gate wing="forgotten" hovered={hovered === "forgotten"} onHover={onHover} onEnter={onEnter} />

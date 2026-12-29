@@ -2,7 +2,7 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { AdditiveBlending, CanvasTexture } from "three";
 import type { Exhibit } from "@/data/exhibits";
-import { GALLERY_FLOOR, PLASTER, SCREED } from "./noise";
+import { GALLERY_FLOOR, PLASTER, POLISH, SCREED } from "./noise";
 import { usePlateTexture } from "./usePlateTexture";
 
 const WALL = "#ecebe6";
@@ -90,7 +90,7 @@ export function FramedWork({
       >
         <mesh>
           <boxGeometry args={[2.3, 2.85, 0.08]} />
-          <meshStandardMaterial color="#1c1e1c" roughness={0.45} />
+          <meshStandardMaterial {...POLISH} color="#1c1e1c" roughness={0.25} />
         </mesh>
         <mesh position-z={0.045}>
           <planeGeometry args={[2.16, 2.7]} />

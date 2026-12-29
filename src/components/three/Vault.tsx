@@ -1,24 +1,90 @@
 "use client";
-import { useMemo, useRef, useState, type ReactNode } from "react";
+import { useMemo, useRef, type ReactNode, type RefObject } from "react";
 import { useFrame } from "@react-three/fiber";
 import { Clouds, Cloud } from "@react-three/drei";
-import { DoubleSide, MeshBasicMaterial, MeshStandardMaterial, Quaternion, Vector3, type Group, type Mesh } from "three";
+import { AdditiveBlending, CanvasTexture, DoubleSide, MathUtils, MeshBasicMaterial, MeshStandardMaterial, Object3D, Quaternion, Vector3, type BufferGeometry, type Group, type Mesh, type SpotLight } from "three";
 import type { Exhibit } from "@/data/exhibits";
 import { asset } from "@/lib/asset";
 import { usePlateTexture } from "./usePlateTexture";
 import { reduced } from "./rig";
-import { Spot } from "./Spot";
 import { Figure, bronze, resin } from "./Figure";
-import { CONCRETE, MARBLE, VAULT_FLOOR } from "./noise";
+import { CONCRETE, MARBLE, POLISH, RUBBER, VAULT_FLOOR } from "./noise";
 
 const SODIUM = "#ffd9a0";
-const BRASS = { color: "#b08d57", metalness: 1, roughness: 0.32 } as const;
-const STEEL = { color: "#8d9093", metalness: 1, roughness: 0.4 } as const;
+const BRASS = { ...POLISH, color: "#b08d57", metalness: 1, roughness: 0.3 };
+const STEEL = { ...POLISH, color: "#8d9093", metalness: 1, roughness: 0.36 };
 
 /** Exhibits that are full monuments: they get their own staging instead of a turning object on a plinth. */
 export const MONUMENTS = new Set<Exhibit["art"]>(["statues", "toppling", "smoke", "fossil", "engineer"]);
 
-export function VaultRoom({ length, children }: { length: number; children: ReactNode }) {
+type Placed = { exhibit: Exhibit; side: number; x: number; z: number };
+
+const LAMPS = 4;
+
+/**
+ * Four real lamps shared by the whole aisle: exhibit i is always served by lamp i % 4. A lamp only moves on when
+ * its exhibit is 16 m away, by when it has faded out, and a painted pool of light stands in for it out there.
+ */
+function Lamps({ works, hovered }: { works: Placed[]; hovered: RefObject<string | null> }) {
+  const lamps = useRef<(SpotLight | null)[]>([]);
+  const pools = useRef<(Mesh<BufferGeometry, MeshBasicMaterial> | null)[]>([]);
+  const glow = useMemo(() => {
+    const c = document.createElement("canvas");
+    c.width = c.height = 128;
+    const x = c.getContext("2d")!;
+    const g = x.createRadialGradient(64, 64, 8, 64, 64, 64);
+    g.addColorStop(0, "rgba(255,217,160,.5)");
+    g.addColorStop(0.5, "rgba(255,217,160,.25)");
+    g.addColorStop(1, "rgba(255,217,160,0)");
+    x.fillStyle = g;
+    x.fillRect(0, 0, 128, 128);
+    return new CanvasTexture(c);
+  }, []);
+  const targets = useMemo(() => Array.from({ length: LAMPS }, () => new Object3D()), []);
+
+  useFrame(({ camera }, dt) => {
+    const centre = camera.position.z - 5;
+    const near = (z: number) => 1 - MathUtils.smoothstep(Math.abs(z - centre), 9, 15);
+    works.forEach((w, i) => {
+      const pool = pools.current[i];
+      if (pool) pool.material.opacity = 1 - near(w.z);
+    });
+    lamps.current.forEach((lamp, k) => {
+      let best: Placed | undefined;
+      for (let i = k; i < works.length; i += LAMPS)
+        if (!best || Math.abs(works[i].z - centre) < Math.abs(best.z - centre)) best = works[i];
+      if (!lamp || !best) return;
+      const big = MONUMENTS.has(best.exhibit.art);
+      const on = hovered.current === best.exhibit.id;
+      const target = targets[k];
+      if (target.position.z !== best.z) lamp.intensity = 0;
+      lamp.position.set(best.x - best.side * (big ? 2.2 : 0.6), big ? 6.5 : 5.5, best.z + (big ? 0 : 0.6));
+      target.position.set(best.x, 1.2, best.z);
+      lamp.angle = big ? 0.42 : 0.26;
+      lamp.distance = big ? 12 : 9;
+      lamp.intensity = MathUtils.damp(lamp.intensity, (big ? (on ? 420 : 300) : on ? 260 : 170) * near(best.z), 8, dt);
+    });
+  });
+
+  return (
+    <>
+      {targets.map((t, k) => (
+        <group key={k}>
+          <primitive object={t} />
+          <spotLight ref={(l) => { lamps.current[k] = l; }} target={t} penumbra={0.75} intensity={0} color={SODIUM} />
+        </group>
+      ))}
+      {works.map((w, i) => (
+        <mesh key={w.exhibit.id} ref={(m: Mesh<BufferGeometry, MeshBasicMaterial> | null) => { pools.current[i] = m; }} rotation-x={-Math.PI / 2} position={[w.x, 0.02, w.z]}>
+          <planeGeometry args={[4.4, 4.4]} />
+          <meshBasicMaterial map={glow} transparent blending={AdditiveBlending} depthWrite={false} />
+        </mesh>
+      ))}
+    </>
+  );
+}
+
+export function VaultRoom({ length, works, hovered, children }: { length: number; works: Placed[]; hovered: RefObject<string | null>; children: ReactNode }) {
   const mid = -length / 2 + 10;
   return (
     <group>
@@ -45,6 +111,7 @@ export function VaultRoom({ length, children }: { length: number; children: Reac
           <meshStandardMaterial {...CONCRETE} color="#5b5955" />
         </mesh>
       ))}
+      <Lamps works={works} hovered={hovered} />
       {children}
     </group>
   );
@@ -66,7 +133,7 @@ function Form({ exhibit }: { exhibit: Exhibit }) {
     case "cassette":
       return (
         <group rotation-x={-0.2}>
-          <mesh><boxGeometry args={[0.8, 0.5, 0.09]} /><meshStandardMaterial color="#1b1a18" roughness={0.4} /></mesh>
+          <mesh><boxGeometry args={[0.8, 0.5, 0.09]} /><meshStandardMaterial {...POLISH} color="#1b1a18" roughness={0.3} /></mesh>
           <mesh position-z={0.046}><planeGeometry args={[0.66, 0.2]} /><meshStandardMaterial color="#e6dcc3" /></mesh>
           {[-0.18, 0.18].map((x) => (
             <mesh key={x} position={[x, -0.08, 0.05]}><torusGeometry args={[0.07, 0.015, 8, 24]} /><meshStandardMaterial {...STEEL} /></mesh>
@@ -87,7 +154,7 @@ function Form({ exhibit }: { exhibit: Exhibit }) {
           <sphereGeometry args={[0.32, 48, 48]} />
           {exhibit.id === "warm-stone"
             ? <meshStandardMaterial color="#2c2723" roughness={0.85} emissive="#5a2a12" emissiveIntensity={0.5} />
-            : <meshStandardMaterial color="#c9b48a" metalness={1} roughness={0.15} />}
+            : <meshStandardMaterial {...POLISH} color="#c9b48a" metalness={1} roughness={0.12} />}
         </mesh>
       );
     case "monolith":
@@ -115,30 +182,25 @@ function Form({ exhibit }: { exhibit: Exhibit }) {
   }
 }
 
-type Placement = { exhibit: Exhibit; side: number; x: number; z: number; onInspect: (id: string) => void };
+type Placement = Placed & { hovered: RefObject<string | null>; onInspect: (id: string) => void };
 
-function useHover() {
-  const [hover, setHover] = useState(false);
-  return {
-    hover,
-    bind: (onClick: () => void) => ({
-      onPointerOver: (e: { stopPropagation: () => void }) => { e.stopPropagation(); setHover(true); document.body.style.cursor = "zoom-in"; },
-      onPointerOut: () => { setHover(false); document.body.style.cursor = ""; },
-      onClick: (e: { stopPropagation: () => void }) => { e.stopPropagation(); onClick(); },
-    }),
-  };
-}
+/** Pointer handlers for an exhibit; `hovered` is read by the lamps every frame, so hovering never re-renders. */
+const bind = ({ exhibit, hovered, onInspect }: Placement) => ({
+  onPointerOver: (e: { stopPropagation: () => void }) => { e.stopPropagation(); hovered.current = exhibit.id; document.body.style.cursor = "zoom-in"; },
+  onPointerOut: () => { if (hovered.current === exhibit.id) hovered.current = null; document.body.style.cursor = ""; },
+  onClick: (e: { stopPropagation: () => void }) => { e.stopPropagation(); onInspect(exhibit.id); },
+});
 
 export function Artifact(props: Placement) {
   if (MONUMENTS.has(props.exhibit.art)) return <Monument {...props} />;
   return <SmallArtifact {...props} />;
 }
 
-function SmallArtifact({ exhibit, side, x, z, onInspect }: Placement) {
+function SmallArtifact(props: Placement) {
+  const { exhibit, x, z, hovered } = props;
   const turn = useRef<Group>(null);
-  const { hover, bind } = useHover();
   useFrame((_, dt) => {
-    if (turn.current && !reduced()) turn.current.rotation.y += dt * (hover ? 0.9 : 0.18);
+    if (turn.current && !reduced()) turn.current.rotation.y += dt * (hovered.current === exhibit.id ? 0.9 : 0.18);
   });
   return (
     <group position={[x, 0, z]}>
@@ -146,12 +208,16 @@ function SmallArtifact({ exhibit, side, x, z, onInspect }: Placement) {
         <boxGeometry args={[1, 1.1, 1]} />
         <meshStandardMaterial {...CONCRETE} color="#4a4741" />
       </mesh>
-      <mesh position-y={1.105}>
-        <boxGeometry args={[1.02, 0.01, 1.02]} />
+      {/* A matt rubber gasket under the polished steel plate. */}
+      <mesh position-y={1.115}>
+        <boxGeometry args={[1.05, 0.03, 1.05]} />
+        <meshStandardMaterial {...RUBBER} color="#161615" />
+      </mesh>
+      <mesh position-y={1.14}>
+        <boxGeometry args={[1.02, 0.02, 1.02]} />
         <meshStandardMaterial {...STEEL} />
       </mesh>
-      <Spot position={[-side * 0.6, 5.5, 0.6]} target={[0, 1.2, 0]} angle={0.26} penumbra={0.7} intensity={hover ? 260 : 170} distance={9} color={SODIUM} />
-      <group ref={turn} position-y={1.6} {...bind(() => onInspect(exhibit.id))}>
+      <group ref={turn} position-y={1.6} {...bind(props)}>
         <Form exhibit={exhibit} />
       </group>
     </group>
@@ -230,14 +296,13 @@ function SmokedFace() {
   );
 }
 
-function Monument({ exhibit, side, x, z, onInspect }: Placement) {
-  const { hover, bind } = useHover();
+function Monument(props: Placement) {
+  const { exhibit, side, x, z } = props;
   const mat = useMemo(() => bronze(), []);
   const face = side < 0 ? Math.PI / 2 : -Math.PI / 2;
   return (
     <group position={[x, 0, z]} rotation-y={face}>
-      <Spot position={[0, 6.5, 2.2]} target={[0, 1.2, 0]} angle={0.42} penumbra={0.75} intensity={hover ? 420 : 300} distance={12} color={SODIUM} />
-      <group {...bind(() => onInspect(exhibit.id))}>
+      <group {...bind(props)}>
         {exhibit.art === "statues" && (
           <group>
             <mesh position-y={0.3}><boxGeometry args={[3.2, 0.6, 1.1]} /><meshStandardMaterial {...CONCRETE} color="#524f49" /></mesh>
@@ -257,6 +322,7 @@ function Monument({ exhibit, side, x, z, onInspect }: Placement) {
         )}
         {exhibit.art === "engineer" && (
           <group>
+            <mesh position={[0, 0.012, 0.25]}><boxGeometry args={[2.6, 0.024, 1.9]} /><meshStandardMaterial {...RUBBER} color="#1a1a19" /></mesh>
             <Figure model="desk" height={1.05} position={[0, 0, -0.25]} />
             <Figure model="laptop" height={0.24} position={[0, 1.05, -0.3]} rotation-y={Math.PI} />
             <pointLight position={[0, 1.35, 0]} intensity={1.6} distance={2.5} color="#cfe3ff" />
