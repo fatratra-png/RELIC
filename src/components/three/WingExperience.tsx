@@ -104,7 +104,7 @@ export function WingExperience({ wing }: { wing: Wing }) {
 
       <div className="fixed inset-0">
         <Stage rig={rig} fov={55} far={120}>
-          <Atmosphere env={dark ? 0.12 : 0.15} bloom={dark ? 0.8 : 0.25} vignette={dark ? 0.75 : 0.35} />
+          <Atmosphere look={dark ? "vault" : "gallery"} env={dark ? 0.12 : 0.15} bloom={dark ? 0.8 : 0.25} vignette={dark ? 0.75 : 0.35} />
           {dark ? (
             <VaultRoom length={n * SPACING + 20} works={works} hovered={hovered}>
               {works.map((w) => (

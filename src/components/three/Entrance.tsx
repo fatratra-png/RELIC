@@ -190,7 +190,7 @@ export function Entrance() {
           <directionalLight position={[-34, 34, 30]} intensity={2.2} color="#f0e4d2" castShadow shadow-mapSize={[2048, 2048]} shadow-bias={-0.0006} shadow-normalBias={0.12} shadow-radius={4}>
             <orthographicCamera attach="shadow-camera" args={[-42, 42, 42, -42, 1, 130]} />
           </directionalLight>
-          <Atmosphere sky env={0.5} bloom={0.6} vignette={0.6} />
+          <Atmosphere sky look="arrival" env={0.5} bloom={0.6} vignette={0.6} />
           <Facade />
           {/* Damp ash drifting over the forecourt. */}
           <Dust count={420} area={[70, 14, 44]} position={[0, 7, 26]} color="#d5dae4" size={0.05} opacity={0.4} />

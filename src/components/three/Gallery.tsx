@@ -70,6 +70,10 @@ export function GalleryRoom({ length, children }: { length: number; children: Re
           <meshBasicMaterial color="#a9a8a2" />
         </mesh>
       ))}
+      <mesh position={[0, 2.5, mid - length / 2]}>
+        <planeGeometry args={[10.4, 5]} />
+        <meshStandardMaterial {...PLASTER} color="#e9e6df" />
+      </mesh>
       <mesh rotation-x={Math.PI / 2} position={[0, 5, mid]}>
         <planeGeometry args={[10.4, length]} />
         <meshBasicMaterial color="#e2e2de" />

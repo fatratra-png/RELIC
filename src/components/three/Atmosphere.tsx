@@ -2,11 +2,12 @@
 import { useMemo, useRef } from "react";
 import { useFrame, type ThreeElements } from "@react-three/fiber";
 import { Environment } from "@react-three/drei";
-import { EffectComposer, Bloom, N8AO, Vignette } from "@react-three/postprocessing";
+import { EffectComposer, Bloom, N8AO, ToneMapping, Vignette } from "@react-three/postprocessing";
+import { ToneMappingMode } from "postprocessing";
 import { AdditiveBlending, BackSide, BufferAttribute, BufferGeometry, Color, ShaderMaterial, Vector3, type Mesh, type Points } from "three";
 import { asset } from "@/lib/asset";
 import { NOISE_GLSL, noiseUniforms } from "./noise";
-import { MotionBlur } from "./lens";
+import { Grade, LOOKS, MotionBlur } from "./lens";
 import { reduced } from "./rig";
 import { useLite } from "./Stage";
 
@@ -19,7 +20,7 @@ const skipTransparency = (pass: { autoDetectTransparency?: boolean } | null) => 
 const SKY_TURN: [number, number, number] = [0, 1.15, 0];
 
 /** Shared lens: image-based lighting, contact shading in corners and under objects, bloom on light sources, a vignette. */
-export function Atmosphere({ env = 0.5, bloom = 0.5, vignette = 0.55, sky = false }: { env?: number; bloom?: number; vignette?: number; sky?: boolean }) {
+export function Atmosphere({ env = 0.5, bloom = 0.5, vignette = 0.55, sky = false, look }: { look: keyof typeof LOOKS; env?: number; bloom?: number; vignette?: number; sky?: boolean }) {
   const lite = useLite();
   return (
     <>
@@ -41,10 +42,16 @@ export function Atmosphere({ env = 0.5, bloom = 0.5, vignette = 0.55, sky = fals
         {lite || reduced() ? <></> : <MotionBlur />}
         <Bloom mipmapBlur luminanceThreshold={0.85} intensity={bloom} />
         <Vignette offset={0.3} darkness={vignette} />
+        {/* Rolls bright light off to white instead of clipping it, then colours the print. */}
+        <ToneMapping mode={ToneMappingMode.NEUTRAL} />
+        <Grade look={LOOKS[look]} />
       </EffectComposer>
     </>
   );
 }
+
+/** Adds light and leaves alpha alone: raising it would show the outline of the mesh in the lens effects. */
+const ADD_LIGHT = { blending: AdditiveBlending, premultipliedAlpha: true };
 
 const DUST_VERTEX = /* glsl */ `
 uniform float time;
@@ -62,7 +69,7 @@ void main() {
   vec4 eye = modelViewMatrix * vec4(at, 1.0);
   gl_Position = projectionMatrix * eye;
   gl_PointSize = clamp(size * (0.4 + seed) * projectionMatrix[1][1] * 260.0 / -eye.z, 1.0, 14.0);
-  vGlow = (0.35 + 0.65 * seed) * (0.6 + 0.4 * sin(time * (0.5 + seed) + seed * 40.0)) * smoothstep(0.3, 1.5, -eye.z);
+  vGlow = (0.35 + 0.65 * seed) * (0.6 + 0.4 * sin(time * (0.5 + seed) + seed * 40.0)) * smoothstep(0.3, 1.5, -eye.z) * smoothstep(34.0, 10.0, -eye.z);
 }`;
 const DUST_FRAGMENT = /* glsl */ `
 uniform vec3 color;
@@ -70,11 +77,11 @@ uniform float opacity;
 varying float vGlow;
 void main() {
   float d = length(gl_PointCoord - 0.5) * 2.0;
-  gl_FragColor = vec4(color, opacity * vGlow * pow(max(1.0 - d, 0.0), 1.6));
+  gl_FragColor = vec4(color * opacity * vGlow * pow(max(1.0 - d, 0.0), 1.6), 0.0);
 }`;
 
 /** Dust hanging in the air of a room; still under reduced motion. `size` is a mote's width in metres. */
-export function Dust({ count, area, position, color = "#ffe2b0", size = 0.018, opacity = 0.7 }: { count: number; area: [number, number, number]; position: [number, number, number]; color?: string; size?: number; opacity?: number }) {
+export function Dust({ count, area, position, color = "#ffe2b0", size = 0.026, opacity = 0.85 }: { count: number; area: [number, number, number]; position: [number, number, number]; color?: string; size?: number; opacity?: number }) {
   const points = useRef<Points<BufferGeometry, ShaderMaterial>>(null);
   const [x, y, z] = area;
   const [geometry, material] = useMemo(() => {
@@ -94,7 +101,7 @@ export function Dust({ count, area, position, color = "#ffe2b0", size = 0.018, o
       fragmentShader: DUST_FRAGMENT,
       transparent: true,
       depthWrite: false,
-      blending: AdditiveBlending,
+      ...ADD_LIGHT,
     });
     return [g, m] as const;
   }, [count, x, y, z, color, size, opacity]);
@@ -149,7 +156,7 @@ void main() {
     t += stride;
   }
   lit *= stride * length(vWorld - cameraPosition) * power;
-  gl_FragColor = vec4(color * lit, 1.0);
+  gl_FragColor = vec4(color * lit, 0.0);
 }`;
 
 type BeamMesh = Mesh<BufferGeometry, ShaderMaterial>;
@@ -167,7 +174,7 @@ export function Beam({ radius, height, taper, power, color, ref, ...props }: Omi
         side: BackSide,
         depthWrite: false,
         transparent: true,
-        blending: AdditiveBlending,
+        ...ADD_LIGHT,
       }),
     [taper, power, color],
   );

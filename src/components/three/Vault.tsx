@@ -88,7 +88,7 @@ function Lamps({ works, hovered }: { works: Placed[]; hovered: RefObject<string 
       {targets.map((t, k) => (
         <group key={k}>
           <primitive object={t} />
-          <spotLight ref={(l) => { lamps.current[k] = l; }} target={t} penumbra={0.75} intensity={0} color={SODIUM} castShadow shadow-mapSize={[512, 512]} shadow-bias={-0.0006} shadow-normalBias={0.03} shadow-radius={4} shadow-camera-near={1} />
+          <spotLight ref={(l) => { lamps.current[k] = l; }} target={t} penumbra={0.75} intensity={0} color={SODIUM} castShadow shadow-mapSize={[512, 512]} shadow-bias={-0.0006} shadow-normalBias={0.06} shadow-radius={4} shadow-camera-near={1} />
           <Beam ref={(m) => { beams.current[k] = m; }} radius={1} height={1} taper={0.03} power={0} color={SODIUM} />
         </group>
       ))}
@@ -299,7 +299,7 @@ function Toppling() {
 function SmokedFace() {
   const stone = useMemo(() => Object.assign(new MeshStandardMaterial({ color: "#c4c0b8" }), MARBLE), []);
   // Unlit and the colour of the smoke, so it reads as the thick of the cloud and not as a ball.
-  const veil = useMemo(() => new MeshBasicMaterial({ color: "#6f6c68" }), []);
+  const veil = useMemo(() => new MeshBasicMaterial({ color: "#716e6a" }), []);
   return (
     <group>
       <mesh position-y={0.4}><boxGeometry args={[1, 0.8, 1]} /><meshStandardMaterial {...MARBLE} color="#8d8983" /></mesh>
