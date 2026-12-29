@@ -3,18 +3,33 @@ import { useMemo, useRef } from "react";
 import { useFrame, type ThreeElements } from "@react-three/fiber";
 import { Environment } from "@react-three/drei";
 import { EffectComposer, Bloom, N8AO, Vignette } from "@react-three/postprocessing";
-import { AdditiveBlending, BackSide, DoubleSide, ShaderMaterial, type BufferGeometry, type Mesh, type ShaderMaterialParameters } from "three";
+import { AdditiveBlending, DoubleSide, ShaderMaterial, type BufferGeometry, type Mesh, type ShaderMaterialParameters } from "three";
 import { asset } from "@/lib/asset";
 import { NOISE_GLSL, noiseUniforms } from "./noise";
 import { reduced } from "./rig";
 import { useLite } from "./Stage";
 
+/** Turns the sky so the sunset stands just right of the building as you arrive. */
+const SKY_TURN: [number, number, number] = [0, 1.15, 0];
+
 /** Shared lens: image-based lighting, contact shading in corners and under objects, bloom on light sources, a vignette. */
-export function Atmosphere({ env = 0.5, bloom = 0.5, vignette = 0.55 }: { env?: number; bloom?: number; vignette?: number }) {
+export function Atmosphere({ env = 0.5, bloom = 0.5, vignette = 0.55, sky = false }: { env?: number; bloom?: number; vignette?: number; sky?: boolean }) {
   const lite = useLite();
   return (
     <>
-      <Environment files={asset("/env/church_museum_1k.hdr")} environmentIntensity={env} />
+      {sky ? (
+        // The forecourt is lit by the sky you can see: overcast, with the last sun in a slit on the horizon.
+        <Environment
+          files={asset("/env/kloppenheim_01_puresky_1k.hdr")}
+          background
+          environmentIntensity={env}
+          environmentRotation={SKY_TURN}
+          backgroundIntensity={0.32}
+          backgroundRotation={SKY_TURN}
+        />
+      ) : (
+        <Environment files={asset("/env/church_museum_1k.hdr")} environmentIntensity={env} />
+      )}
       <EffectComposer multisampling={lite ? 0 : 2}>
         {lite ? <></> : <N8AO halfRes depthAwareUpsampling aoRadius={1.8} distanceFalloff={0.7} intensity={4} quality="performance" />}
         <Bloom mipmapBlur luminanceThreshold={0.85} intensity={bloom} />
@@ -53,26 +68,6 @@ function Drift({ body, params, ...props }: ThreeElements["mesh"] & { body: strin
     if (mesh.current && !reduced()) mesh.current.material.uniforms.time.value += dt;
   });
   return <mesh {...props} ref={mesh} material={material} />;
-}
-
-const SKY = /* glsl */ `
-  vec3 d = normalize(vP);
-  // Project onto a flat cloud deck so the banks converge at the horizon.
-  vec2 deck = d.xz / max(d.y + 0.12, 0.05);
-  vec3 p = vec3(deck * 0.9, 0.0) + vec3(time * 0.012, 0.0, time * 0.006);
-  float warp = fbm(p + 3.0);
-  float bank = fbm(p * 1.6 + warp * 2.2);
-  float cover = smoothstep(0.36, 0.72, bank);
-  vec3 col = mix(vec3(0.012, 0.015, 0.021), vec3(0.11, 0.12, 0.14), cover);
-  // Last daylight under the clouds, low and behind the building.
-  col += vec3(0.16, 0.12, 0.075) * exp(-max(d.y, 0.0) * 7.0) * (0.4 + warp);
-  // The scene fog colour, so the horizon meets the ground without a seam.
-  col = mix(vec3(0.007, 0.008, 0.0103), col, smoothstep(-0.02, 0.1, d.y));
-  gl_FragColor = vec4(col, 1.0);`;
-const SKY_PARAMS = { side: BackSide, depthWrite: false };
-
-export function Sky() {
-  return <Drift body={SKY} params={SKY_PARAMS}><sphereGeometry args={[140, 48, 24]} /></Drift>;
 }
 
 const SHAFT = /* glsl */ `

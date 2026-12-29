@@ -11,7 +11,7 @@ import { moveTo, type Pose } from "./rig";
 import { Stage } from "./Stage";
 import { Spot } from "./Spot";
 import { Figure } from "./Figure";
-import { Atmosphere, Shaft, Sky } from "./Atmosphere";
+import { Atmosphere, Shaft } from "./Atmosphere";
 import { CONCRETE, HALL_FLOOR, MARBLE, SCREED, YARD_FLOOR } from "./noise";
 import { SmoothScroll } from "../SmoothScroll";
 import { WINGS, type Wing } from "@/data/exhibits";
@@ -182,11 +182,10 @@ export function Entrance() {
       <div className="fixed inset-0">
         <Stage rig={rig} fov={50} far={200}>
           <color attach="background" args={["#14161a"]} />
-          <fog attach="fog" args={["#14161a", 28, 110]} />
+          <fog attach="fog" args={["#363a44", 30, 150]} />
           <hemisphereLight args={["#c9cfd8", "#1d1b18", 0.5]} />
           <directionalLight position={[-30, 14, 34]} intensity={1.3} color="#e9e2d6" />
-          <Atmosphere env={0.35} bloom={0.6} vignette={0.6} />
-          <Sky />
+          <Atmosphere sky env={0.5} bloom={0.6} vignette={0.6} />
           <Facade />
           <Hall hovered={hovered} onHover={setHovered} onEnter={enter} />
         </Stage>
