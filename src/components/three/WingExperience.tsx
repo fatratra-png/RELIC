@@ -1,6 +1,5 @@
 "use client";
-import { Suspense, useCallback, useMemo, useRef, useState } from "react";
-import { Canvas } from "@react-three/fiber";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
@@ -10,7 +9,8 @@ import { Inspection } from "../Inspection";
 import { Nav } from "../Nav";
 import { SmoothScroll } from "../SmoothScroll";
 import { Ambience } from "../Ambience";
-import { CameraRig, moveTo, type Pose } from "./rig";
+import { moveTo, type Pose } from "./rig";
+import { Stage } from "./Stage";
 import { GalleryRoom, FramedWork } from "./Gallery";
 import { VaultRoom, Artifact, MONUMENTS } from "./Vault";
 import { Atmosphere } from "./Atmosphere";
@@ -103,9 +103,7 @@ export function WingExperience({ wing }: { wing: Wing }) {
       <h1 className="sr-only">{WINGS[wing].name}</h1>
 
       <div className="fixed inset-0">
-        <Canvas dpr={[1, 1.75]} camera={{ fov: 55, near: 0.1, far: 120 }}>
-          <CameraRig rig={rig} />
-          <Suspense fallback={null}>
+        <Stage rig={rig} fov={55} far={120}>
           <Atmosphere env={dark ? 0.12 : 0.15} bloom={dark ? 0.8 : 0.25} vignette={dark ? 0.75 : 0.35} />
           {dark ? (
             <VaultRoom length={n * SPACING + 20} works={works} hovered={hovered}>
@@ -120,8 +118,7 @@ export function WingExperience({ wing }: { wing: Wing }) {
               ))}
             </GalleryRoom>
           )}
-          </Suspense>
-        </Canvas>
+        </Stage>
       </div>
 
       {/* Framer Motion: wayfinding text that changes as you walk. */}

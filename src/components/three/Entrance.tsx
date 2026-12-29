@@ -1,14 +1,14 @@
 "use client";
-import { Suspense, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { Canvas } from "@react-three/fiber";
 import { AnimatePresence, motion } from "framer-motion";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
 import { BackSide, CanvasTexture, DoubleSide, SRGBColorSpace } from "three";
-import { CameraRig, moveTo, type Pose } from "./rig";
+import { moveTo, type Pose } from "./rig";
+import { Stage } from "./Stage";
 import { Spot } from "./Spot";
 import { Figure } from "./Figure";
 import { Atmosphere, Shaft, Sky } from "./Atmosphere";
@@ -180,19 +180,16 @@ export function Entrance() {
     <div ref={root} className="relative bg-void text-sodium">
       <SmoothScroll />
       <div className="fixed inset-0">
-        <Canvas dpr={[1, 1.75]} camera={{ fov: 50, near: 0.1, far: 200 }} gl={{ antialias: true }}>
+        <Stage rig={rig} fov={50} far={200}>
           <color attach="background" args={["#14161a"]} />
           <fog attach="fog" args={["#14161a", 28, 110]} />
           <hemisphereLight args={["#c9cfd8", "#1d1b18", 0.5]} />
           <directionalLight position={[-30, 14, 34]} intensity={1.3} color="#e9e2d6" />
-          <CameraRig rig={rig} />
-          <Suspense fallback={null}>
-            <Atmosphere env={0.35} bloom={0.6} vignette={0.6} />
-            <Sky />
-            <Facade />
-            <Hall hovered={hovered} onHover={setHovered} onEnter={enter} />
-          </Suspense>
-        </Canvas>
+          <Atmosphere env={0.35} bloom={0.6} vignette={0.6} />
+          <Sky />
+          <Facade />
+          <Hall hovered={hovered} onHover={setHovered} onEnter={enter} />
+        </Stage>
       </div>
 
       <section className="relative flex min-h-dvh flex-col justify-end px-5 pb-10 sm:px-10">

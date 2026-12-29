@@ -2,18 +2,21 @@
 import { useMemo, useRef } from "react";
 import { useFrame, type ThreeElements } from "@react-three/fiber";
 import { Environment } from "@react-three/drei";
-import { EffectComposer, Bloom, Vignette } from "@react-three/postprocessing";
+import { EffectComposer, Bloom, N8AO, Vignette } from "@react-three/postprocessing";
 import { AdditiveBlending, BackSide, DoubleSide, ShaderMaterial, type BufferGeometry, type Mesh, type ShaderMaterialParameters } from "three";
 import { asset } from "@/lib/asset";
 import { NOISE_GLSL, noiseUniforms } from "./noise";
 import { reduced } from "./rig";
+import { useLite } from "./Stage";
 
-/** Shared lens: image-based lighting from a CC0 museum HDRI, a soft bloom on light sources, and a vignette. */
+/** Shared lens: image-based lighting, contact shading in corners and under objects, bloom on light sources, a vignette. */
 export function Atmosphere({ env = 0.5, bloom = 0.5, vignette = 0.55 }: { env?: number; bloom?: number; vignette?: number }) {
+  const lite = useLite();
   return (
     <>
       <Environment files={asset("/env/church_museum_1k.hdr")} environmentIntensity={env} />
-      <EffectComposer multisampling={4}>
+      <EffectComposer multisampling={lite ? 0 : 2}>
+        {lite ? <></> : <N8AO halfRes depthAwareUpsampling aoRadius={1.8} distanceFalloff={0.7} intensity={4} quality="performance" />}
         <Bloom mipmapBlur luminanceThreshold={0.85} intensity={bloom} />
         <Vignette offset={0.3} darkness={vignette} />
       </EffectComposer>
