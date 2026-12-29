@@ -12,7 +12,7 @@ import { Stage } from "./Stage";
 import { Floor } from "./Floor";
 import { Spot } from "./Spot";
 import { Figure } from "./Figure";
-import { Atmosphere, Shaft } from "./Atmosphere";
+import { Atmosphere, Dust, Shaft } from "./Atmosphere";
 import { CONCRETE, HALL_FLOOR, MARBLE, SCREED, YARD_FLOOR } from "./noise";
 import { SmoothScroll } from "../SmoothScroll";
 import { WINGS, type Wing } from "@/data/exhibits";
@@ -132,6 +132,8 @@ function Hall({ hovered, onHover, onEnter }: { hovered: Wing | null; onHover: (w
       {/* Ceiling with an oculus; the shaft is the hall's only daylight. */}
       <mesh rotation-x={Math.PI / 2} position={[0, 22, HALL_Z]}><ringGeometry args={[2.6, 13, 48]} /><meshStandardMaterial {...SCREED} color="#4e4b46" side={DoubleSide} /></mesh>
       <Shaft position={[0, 11, HALL_Z]} />
+      <Dust count={260} area={[7, 20, 7]} position={[0, 10.5, HALL_Z]} size={3} />
+      <Dust count={160} area={[24, 10, 24]} position={[0, 5, HALL_Z]} opacity={0.3} />
       <Spot position={[0, 21.5, HALL_Z]} target={[0, 0, HALL_Z]} angle={0.28} penumbra={0.5} intensity={1400} distance={30} color="#fff1d6" castShadow shadow-mapSize={[1024, 1024]} shadow-bias={-0.0006} shadow-normalBias={0.04} shadow-radius={4} shadow-camera-near={2} />
       {/* The hall's centrepiece: the oldest lost era, standing in the only daylight. */}
       <mesh position={[0, 0.3, HALL_Z]}><cylinderGeometry args={[3.4, 3.6, 0.6, 48]} /><meshStandardMaterial {...MARBLE} color="#6b675f" /></mesh>
@@ -188,6 +190,8 @@ export function Entrance() {
           </directionalLight>
           <Atmosphere sky env={0.5} bloom={0.6} vignette={0.6} />
           <Facade />
+          {/* Damp ash drifting over the forecourt. */}
+          <Dust count={420} area={[70, 14, 44]} position={[0, 7, 26]} color="#d5dae4" size={5} opacity={0.45} />
           <Hall hovered={hovered} onHover={setHovered} onEnter={enter} />
         </Stage>
       </div>

@@ -6,6 +6,7 @@ import { AdditiveBlending, CanvasTexture, DoubleSide, MathUtils, MeshBasicMateri
 import type { Exhibit } from "@/data/exhibits";
 import { asset } from "@/lib/asset";
 import { Floor } from "./Floor";
+import { Dust } from "./Atmosphere";
 import { usePlateTexture } from "./usePlateTexture";
 import { reduced } from "./rig";
 import { Figure, bronze, wax } from "./Figure";
@@ -110,6 +111,7 @@ export function VaultRoom({ length, works, hovered, children }: { length: number
         </mesh>
       ))}
       <Lamps works={works} hovered={hovered} />
+      <Dust count={Math.round(length * 6)} area={[11, 6, length]} position={[0, 3, mid]} />
       {children}
     </group>
   );

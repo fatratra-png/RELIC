@@ -1,7 +1,7 @@
 "use client";
 import { useMemo, useRef } from "react";
 import { useFrame, type ThreeElements } from "@react-three/fiber";
-import { Environment } from "@react-three/drei";
+import { Environment, Sparkles } from "@react-three/drei";
 import { EffectComposer, Bloom, N8AO, Vignette } from "@react-three/postprocessing";
 import { AdditiveBlending, DoubleSide, ShaderMaterial, type BufferGeometry, type Mesh, type ShaderMaterialParameters } from "three";
 import { asset } from "@/lib/asset";
@@ -42,6 +42,11 @@ export function Atmosphere({ env = 0.5, bloom = 0.5, vignette = 0.55, sky = fals
       </EffectComposer>
     </>
   );
+}
+
+/** Dust hanging in the air of a room; still under reduced motion. */
+export function Dust({ count, area, position, color = "#ffe2b0", size = 2, opacity = 0.6 }: { count: number; area: [number, number, number]; position: [number, number, number]; color?: string; size?: number; opacity?: number }) {
+  return <Sparkles count={count} scale={area} position={position} color={color} size={size} opacity={opacity} noise={0.6} speed={reduced() ? 0 : 0.25} />;
 }
 
 const VERTEX = /* glsl */ `
