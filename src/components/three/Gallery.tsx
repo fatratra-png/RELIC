@@ -1,30 +1,14 @@
 "use client";
-import { useMemo, useRef, useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { useFrame } from "@react-three/fiber";
-import { AdditiveBlending, CanvasTexture, Object3D, type DirectionalLight } from "three";
-import type { Exhibit } from "@/data/exhibits";
-import { GALLERY_FLOOR, PLASTER, POLISH, SCREED } from "./noise";
+import { CatmullRomCurve3, Object3D, Shape, ShapeGeometry, TubeGeometry, Vector3, type DirectionalLight } from "three";
+import type { Placed } from "./Vault";
+import { GALLERY_FLOOR, PLASTER, SCREED } from "./noise";
 import { Floor } from "./Floor";
 import { Dust } from "./Atmosphere";
-import { usePlateTexture } from "./usePlateTexture";
+import { GOLD } from "./Relics";
 
 const WALL = "#ecebe6";
-
-/** Soft pool of light on the wall above each work: the gallery's track lighting, faked as a decal. */
-function useWash() {
-  return useMemo(() => {
-    const c = document.createElement("canvas");
-    c.width = 256;
-    c.height = 320;
-    const x = c.getContext("2d")!;
-    const g = x.createRadialGradient(128, 90, 10, 128, 128, 126);
-    g.addColorStop(0, "rgba(255,244,222,.3)");
-    g.addColorStop(1, "rgba(255,248,232,0)");
-    x.fillStyle = g;
-    x.fillRect(0, 0, 256, 320);
-    return new CanvasTexture(c);
-  }, []);
-}
 
 /** Daylight that walks with the visitor, so one small shadow map covers whatever stretch of aisle is in view. */
 function Skylight() {
@@ -46,7 +30,17 @@ function Skylight() {
   );
 }
 
-export function GalleryRoom({ length, children }: { length: number; children: ReactNode }) {
+/** Each relic stands before an arched niche in its own deep colour, so pale walls never swallow it. */
+const NICHES = ["#39494a", "#4a3634", "#3b4252", "#414a3c", "#4b3a32", "#4a4234", "#3c464e", "#443d4e"];
+const ARCH = (() => {
+  const s = new Shape();
+  s.moveTo(-1.35, 0); s.lineTo(1.35, 0); s.lineTo(1.35, 2.7); s.absarc(0, 2.7, 1.35, 0, Math.PI, false); s.lineTo(-1.35, 0);
+  return s;
+})();
+const ARCH_FACE = new ShapeGeometry(ARCH, 40);
+const ARCH_TRIM = new TubeGeometry(new CatmullRomCurve3(ARCH.getSpacedPoints(160).slice(0, -1).map((p) => new Vector3(p.x, p.y, 0)), true, "catmullrom", 0), 320, 0.028, 8, true);
+
+export function GalleryRoom({ length, works, children }: { length: number; works: Placed[]; children: ReactNode }) {
   const mid = -length / 2 + 10;
   return (
     <group>
@@ -90,47 +84,13 @@ export function GalleryRoom({ length, children }: { length: number; children: Re
           <meshStandardMaterial {...SCREED} color="#d8d6cf" />
         </mesh>
       ))}
+      {works.map((w, i) => (
+        <group key={w.exhibit.id} position={[w.side * 5.17, 0.1, w.z]} rotation-y={-w.side * Math.PI / 2}>
+          <mesh geometry={ARCH_FACE}><meshStandardMaterial {...PLASTER} color={NICHES[i % NICHES.length]} /></mesh>
+          <mesh geometry={ARCH_TRIM}><meshStandardMaterial {...GOLD} /></mesh>
+        </group>
+      ))}
       {children}
-    </group>
-  );
-}
-
-export function FramedWork({
-  exhibit, side, x, z, onInspect,
-}: { exhibit: Exhibit; side: number; x: number; z: number; onInspect: (id: string) => void }) {
-  const plate = usePlateTexture(exhibit);
-  const wash = useWash();
-  const [hover, setHover] = useState(false);
-  return (
-    <group position={[x, 1.75, z]} rotation-y={side < 0 ? Math.PI / 2 : -Math.PI / 2}>
-      <mesh position={[0, 0.6, -0.12]}>
-        <planeGeometry args={[4, 5]} />
-        <meshBasicMaterial map={wash} transparent blending={AdditiveBlending} depthWrite={false} />
-      </mesh>
-      <group
-        position-z={hover ? 0.04 : 0}
-        onPointerOver={(e) => { e.stopPropagation(); setHover(true); document.body.style.cursor = "zoom-in"; }}
-        onPointerOut={() => { setHover(false); document.body.style.cursor = ""; }}
-        onClick={(e) => { e.stopPropagation(); onInspect(exhibit.id); }}
-      >
-        <mesh>
-          <boxGeometry args={[2.3, 2.85, 0.08]} />
-          <meshStandardMaterial {...POLISH} color="#1c1e1c" roughness={0.25} />
-        </mesh>
-        <mesh position-z={0.045}>
-          <planeGeometry args={[2.16, 2.7]} />
-          <meshBasicMaterial color="#f7f7f3" />
-        </mesh>
-        <mesh position-z={0.05}>
-          <planeGeometry args={[1.68, 2.1]} />
-          <meshBasicMaterial map={plate} toneMapped={false} />
-        </mesh>
-      </group>
-      {/* Wall label. */}
-      <mesh position={[1.55, -0.95, -0.1]}>
-        <planeGeometry args={[0.36, 0.22]} />
-        <meshBasicMaterial color="#fbfbf9" />
-      </mesh>
     </group>
   );
 }

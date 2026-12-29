@@ -1,19 +1,21 @@
 "use client";
 import { useMemo, useRef, useState } from "react";
+import { useFrame } from "@react-three/fiber";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
-import { BackSide, CanvasTexture, DoubleSide, SRGBColorSpace } from "three";
-import { moveTo, type Pose } from "./rig";
+import { BackSide, CanvasTexture, DoubleSide, SRGBColorSpace, type Group } from "three";
+import { moveTo, reduced, type Pose } from "./rig";
 import { Stage } from "./Stage";
 import { Floor } from "./Floor";
+import { Palace } from "./Palace";
 import { Spot } from "./Spot";
-import { Figure } from "./Figure";
+import { GOLD } from "./Relics";
 import { Atmosphere, Beam, Dust } from "./Atmosphere";
-import { CONCRETE, HALL_FLOOR, MARBLE, SCREED, YARD_FLOOR } from "./noise";
+import { ASHLAR, EMBER, HALL_FLOOR, MARBLE, SCREED } from "./noise";
 import { SmoothScroll } from "../SmoothScroll";
 import { WINGS, type Wing } from "@/data/exhibits";
 
@@ -21,8 +23,8 @@ gsap.registerPlugin(ScrollTrigger, useGSAP);
 
 const HALL_Z = -17;
 const GATES: Record<Wing, { x: number; href: string }> = {
-  internet: { x: -5, href: "/internet-age/" },
-  forgotten: { x: 5, href: "/forgotten/" },
+  relics: { x: -5, href: "/relics/" },
+  heroes: { x: 5, href: "/heroes/" },
 };
 
 // Camera choreography for the walk in, one pose per scroll chapter.
@@ -32,30 +34,6 @@ const POSES: Pose[] = [
   { px: 0, py: 2, pz: -3, tx: 0, ty: 6, tz: -20 },
   { px: 0, py: 1.6, pz: -8, tx: 0, ty: 5.2, tz: -30 },
 ];
-
-function Facade() {
-  return (
-    <group>
-      {/* Two monolithic wings of wall leave a single tall slot: the only way in. */}
-      <mesh position={[-15.75, 15, -2]}><boxGeometry args={[28.5, 30, 4]} /><meshStandardMaterial {...CONCRETE} color="#9a9a96" /></mesh>
-      <mesh position={[15.75, 15, -2]}><boxGeometry args={[28.5, 30, 4]} /><meshStandardMaterial {...CONCRETE} color="#9a9a96" /></mesh>
-      <mesh position={[0, 22, -2]}><boxGeometry args={[3, 16, 4]} /><meshStandardMaterial {...CONCRETE} color="#9a9a96" /></mesh>
-      {/* Cantilevered roof slab. */}
-      <mesh position={[0, 30.6, 3]}><boxGeometry args={[66, 1.2, 14]} /><meshStandardMaterial {...CONCRETE} color="#5f5c56" /></mesh>
-      {/* Recessed fins, read as shadow lines in the low light. */}
-      {Array.from({ length: 14 }, (_, i) => {
-        const x = (i < 7 ? -1 : 1) * (5 + (i % 7) * 4);
-        return <mesh key={i} position={[x, 13, 0.2]}><boxGeometry args={[0.5, 26, 0.6]} /><meshStandardMaterial {...CONCRETE} color="#6c6962" /></mesh>;
-      })}
-      {[0, 1, 2].map((i) => (
-        <mesh key={i} position={[0, 0.15 + i * 0.3, 3.6 - i * 0.9]}><boxGeometry args={[18 - i * 3, 0.3, 1]} /><meshStandardMaterial {...SCREED} color="#8a877f" /></mesh>
-      ))}
-      {/* Light spilling from the hall through the slot. */}
-      <mesh position={[0, 7, -0.05]}><planeGeometry args={[3, 14]} /><meshBasicMaterial color="#f3ead6" transparent opacity={0.35} /></mesh>
-      <Floor position={[0, 0.01, 30]} size={[220, 80]} surface={YARD_FLOOR} color="#4a4a47" shine={1.3} zone={[-1, 80]} />
-    </group>
-  );
-}
 
 function useInscription() {
   return useMemo(() => {
@@ -69,7 +47,7 @@ function useInscription() {
     x.fillStyle = "#b8975a";
     x.font = "600 46px Georgia, serif";
     x.textAlign = "center";
-    const text = "WHAT THE CENTURY LEFT BEHIND, KEPT IN ONE PLACE   RELIC  MMLXVII   ";
+    const text = "EVERY LEGEND LEAVES SOMETHING BEHIND   RELIC   MUSEUM OF LEGENDS   ";
     [...text].forEach((ch, i) => {
       x.save();
       x.translate(512, 512);
@@ -83,9 +61,35 @@ function useInscription() {
   }, []);
 }
 
+/** Nested gold rings round a small sun, four metres across. */
+function Armillary() {
+  const rings = useRef<Group>(null);
+  useFrame(({ clock }) => {
+    const t = reduced() ? 4 : clock.elapsedTime;
+    rings.current?.children.forEach((r, i) => r.rotation.set(0.5 + i * 0.55, t * (0.12 + i * 0.05) * (i % 2 ? -1 : 1), i * 0.6));
+  });
+  return (
+    <group position={[0, 3.5, HALL_Z]}>
+      <mesh position-y={-2.6}><cylinderGeometry args={[0.16, 0.7, 0.9, 48]} /><meshStandardMaterial {...GOLD} /></mesh>
+      <mesh position-y={-2.1}><torusGeometry args={[0.2, 0.05, 12, 40]} /><meshStandardMaterial {...GOLD} /></mesh>
+      <group ref={rings}>
+        {[2, 1.78, 1.56, 1.3].map((r, i) => (
+          <group key={r}>
+            {/* A flat band, not a wire: a torus squashed along its axis. */}
+            <mesh scale={[1, 1, i % 2 ? 2.6 : 4]}><torusGeometry args={[r, 0.035, 10, 160]} /><meshStandardMaterial {...GOLD} /></mesh>
+            <mesh position={[r, 0, 0]}><sphereGeometry args={[0.13 - i * 0.02, 32, 24]} /><meshStandardMaterial {...MARBLE} color={["#5d7f8c", "#b5684a", "#d9cdb4", "#7a5b86"][i]} /></mesh>
+          </group>
+        ))}
+      </group>
+      <mesh><sphereGeometry args={[0.42, 48, 32]} /><meshStandardMaterial {...EMBER} color="#3a2414" emissive="#ff9a2e" emissiveIntensity={3} /></mesh>
+      <pointLight color="#ffb45a" intensity={30} distance={12} />
+    </group>
+  );
+}
+
 function Gate({ wing, hovered, onHover, onEnter }: { wing: Wing; hovered: boolean; onHover: (w: Wing | null) => void; onEnter: (w: Wing) => void }) {
   const { x } = GATES[wing];
-  const light = wing === "internet";
+  const light = wing === "relics";
   const frame = light ? "#e8e6df" : "#2b2a28";
   return (
     <group
@@ -117,13 +121,13 @@ function Hall({ hovered, onHover, onEnter }: { hovered: Wing | null; onHover: (w
   const inscription = useInscription();
   return (
     <group>
-      <mesh position={[0, 11, HALL_Z]}><cylinderGeometry args={[13, 13, 22, 48, 1, true]} /><meshStandardMaterial {...CONCRETE} color="#8d8c88" side={BackSide} /></mesh>
+      <mesh position={[0, 11, HALL_Z]}><cylinderGeometry args={[13, 13, 22, 48, 1, true]} /><meshStandardMaterial {...ASHLAR} color="#a89d8a" side={BackSide} /></mesh>
       {/* 20 bays; the first is left open, because it is the doorway. */}
       {Array.from({ length: 19 }, (_, i) => {
         const a = ((i + 1) / 20) * Math.PI * 2;
         return (
           <mesh key={i} position={[Math.sin(a) * 12.6, 11, HALL_Z + Math.cos(a) * 12.6]} rotation-y={a}>
-            <boxGeometry args={[0.8, 22, 0.6]} /><meshStandardMaterial {...CONCRETE} color="#5d5a55" />
+            <boxGeometry args={[0.8, 22, 0.6]} /><meshStandardMaterial {...ASHLAR} color="#7d7260" />
           </mesh>
         );
       })}
@@ -137,18 +141,18 @@ function Hall({ hovered, onHover, onEnter }: { hovered: Wing | null; onHover: (w
       <Dust count={260} area={[7, 20, 7]} position={[0, 10.5, HALL_Z]} size={0.03} />
       <Dust count={160} area={[24, 10, 24]} position={[0, 5, HALL_Z]} opacity={0.3} />
       <Spot position={[0, 21.5, HALL_Z]} target={[0, 0, HALL_Z]} angle={0.28} penumbra={0.5} intensity={1400} distance={30} color="#fff1d6" castShadow shadow-mapSize={[1024, 1024]} shadow-bias={-0.0006} shadow-normalBias={0.04} shadow-radius={4} shadow-camera-near={2} />
-      {/* The hall's centrepiece: the oldest lost era, standing in the only daylight. */}
+      {/* The hall's centrepiece: every sky a legend was ever told under, turning in the only daylight. */}
       <mesh position={[0, 0.3, HALL_Z]}><cylinderGeometry args={[3.4, 3.6, 0.6, 48]} /><meshStandardMaterial {...MARBLE} color="#6b675f" /></mesh>
-      <Figure model="trex" height={4.6} clip="TRex_Idle" play position={[0, 0.6, HALL_Z]} rotation-y={0.6} />
-      <Gate wing="internet" hovered={hovered === "internet"} onHover={onHover} onEnter={onEnter} />
-      <Gate wing="forgotten" hovered={hovered === "forgotten"} onHover={onHover} onEnter={onEnter} />
+      <Armillary />
+      <Gate wing="relics" hovered={hovered === "relics"} onHover={onHover} onEnter={onEnter} />
+      <Gate wing="heroes" hovered={hovered === "heroes"} onHover={onHover} onEnter={onEnter} />
     </group>
   );
 }
 
 const CHAPTERS = [
-  "In 2067 the early twenty-first century became history. RELIC keeps what it left behind: the jokes, the screens, the arguments, and the things nobody wrote down.",
-  "Two wings open from the central hall. One is lit like a gallery. The other is kept in the dark, on purpose.",
+  "Every legend leaves something behind: a crown with a prong missing, a fire nobody could put out, a cloak with the sky sewn into it. RELIC keeps them.",
+  "Two wings open from the central hall. One holds what the heroes carried. In the other, the heroes are waiting.",
 ];
 
 export function Entrance() {
@@ -191,9 +195,9 @@ export function Entrance() {
             <orthographicCamera attach="shadow-camera" args={[-42, 42, 42, -42, 1, 130]} />
           </directionalLight>
           <Atmosphere sky look="arrival" env={0.5} bloom={0.6} vignette={0.6} />
-          <Facade />
-          {/* Damp ash drifting over the forecourt. */}
-          <Dust count={420} area={[70, 14, 44]} position={[0, 7, 26]} color="#d5dae4" size={0.05} opacity={0.4} />
+          <Palace />
+          {/* Gold dust and pollen drifting over the forecourt. */}
+          <Dust count={420} area={[70, 14, 44]} position={[0, 7, 26]} color="#ffdf9e" size={0.05} opacity={0.4} />
           <Hall hovered={hovered} onHover={setHovered} onEnter={enter} />
         </Stage>
       </div>
@@ -201,20 +205,20 @@ export function Entrance() {
       <section className="relative flex min-h-dvh flex-col justify-end px-5 pb-10 sm:px-10">
         <h1 className="wide text-[clamp(5rem,24vw,22rem)] font-black text-[#ebe6da]">RELIC</h1>
         <div className="mt-4 flex flex-wrap items-baseline justify-between gap-4 text-lg">
-          <p className="italic">Museum of the Lost Era. Est. 2067.</p>
+          <p className="italic">Museum of Legends.</p>
           <p className="font-display text-sm">Scroll to enter the building</p>
         </div>
       </section>
 
       {CHAPTERS.map((text) => (
-        <section key={text} className="relative flex min-h-[130dvh] items-center px-5 sm:px-10">
+        <section key={text} className="relative flex min-h-[130dvh] items-center bg-[linear-gradient(90deg,rgb(0_0_0/.62),transparent_62%)] px-5 [mask-image:linear-gradient(transparent,#000_30%,#000_70%,transparent)] sm:px-10">
           <p className="max-w-[30ch] text-[clamp(1.5rem,3vw,2.4rem)] leading-snug text-[#ebe6da] [text-shadow:0_2px_30px_#000]">{text}</p>
         </section>
       ))}
 
       <section className="relative flex min-h-dvh flex-col justify-end px-5 pb-12 sm:px-10" aria-label="Choose a wing">
         <div className="grid gap-6 sm:grid-cols-2">
-          {(["internet", "forgotten"] as const).map((w) => (
+          {(["relics", "heroes"] as const).map((w) => (
             <button
               key={w}
               onClick={() => enter(w)}
@@ -222,9 +226,9 @@ export function Entrance() {
               onMouseLeave={() => setHovered(null)}
               onFocus={() => setHovered(w)}
               onBlur={() => setHovered(null)}
-              className={`group p-5 text-left sm:px-7 sm:py-5 ${w === "internet" ? "bg-plaster text-graphite" : "border border-sodium/40 bg-void text-sodium sm:text-right"}`}
+              className={`group p-5 text-left sm:px-7 sm:py-5 ${w === "relics" ? "bg-plaster text-graphite" : "border border-sodium/40 bg-void text-sodium sm:text-right"}`}
             >
-              <span className="block font-display text-sm">{w === "internet" ? "Wing 01, left" : "Wing 02, right"}</span>
+              <span className="block font-display text-sm">{w === "relics" ? "Wing 01, left" : "Wing 02, right"}</span>
               <span className="wide mt-3 block text-[clamp(1.8rem,3.4vw,3rem)] font-extrabold">{WINGS[w].name}</span>
               <span className="mt-3 block italic">{WINGS[w].line}</span>
             </button>
@@ -239,7 +243,7 @@ export function Entrance() {
       <AnimatePresence>
         {leaving && (
           <motion.div
-            className={`fixed inset-0 z-50 ${leaving === "internet" ? "bg-plaster" : "bg-void"}`}
+            className={`fixed inset-0 z-50 ${leaving === "relics" ? "bg-plaster" : "bg-void"}`}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ duration: 0.6, delay: 1.1 }}

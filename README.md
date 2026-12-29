@@ -1,6 +1,6 @@
-# RELIC — Museum of the Lost Era
+# RELIC — Museum of Legends
 
-A museum from 2067 that preserves the early 21st century. Two wings: **The Internet Age** (a bright contemporary gallery of memes, devices and viral moments) and **The Forgotten Collection** (a dark archive of lost things, memories and unexplained signals).
+A walk-through 3D museum of original legends, kept in a building that is half palace, half strongroom. Two wings: **The Relics** (what the heroes carried) and **The Heroes** (statues of them).
 
 Built with Next.js (static export), React Three Fiber, GSAP, Framer Motion and Lenis.
 
@@ -13,22 +13,16 @@ npm run dev
 
 `npm run lint`, `npm run typecheck`, `npm test` and `npm run build` are what CI runs on every pull request. Merges to `main` deploy to GitHub Pages.
 
+## Adding a piece
+
+Add its record to `src/data/exhibits.ts`, its model under the same id in `src/components/three/Relics.tsx` or `Heroes.tsx`, and an 800×1000 portrait at `public/images/<id>.jpg`. The tests check that all three exist.
+
 ## Credits
 
-The museum's lore is fiction set in 2067. Historical context on real people and events is factual; the monuments RELIC "commissioned" (the headless statues, the toppling in Antananarivo, the face under smoke) are artistic interpretations, not records of real statues.
+The legends, characters and objects are RELIC's own, except the Snow Queen (after Hans Christian Andersen, 1844) and the Hammer of Thor (after Viking Age pendants).
 
-**3D models (CC0):** T-Rex, Velociraptor, Business Man, Hoodie Character and Casual Character by [Quaternius](https://quaternius.com) via [Poly Pizza](https://poly.pizza). Classic Laptop and Metal Office Desk from [Poly Haven](https://polyhaven.com).
+**Statue armatures (CC0):** Business Man, Hoodie Character and Casual Character by [Quaternius](https://quaternius.com) via [Poly Pizza](https://poly.pizza), re-cast and dressed in code.
 
-**Materials:** concrete, terrazzo, marble, plaster, bronze, rubber and the tracks on the floors are procedural noise, written in `src/components/three/noise.ts`.
+**Materials:** stone, metals, leather, cloth, wood, ice, porcelain, embers and the tracks on the floors are procedural noise, written in `src/components/three/noise.ts`. The stained glass is painted in `Palace.tsx`.
 
 **Sky and lighting (CC0):** the kloppenheim_01_puresky and church_museum HDRIs from [Poly Haven](https://polyhaven.com).
-
-**Photographs (Wikimedia Commons):**
-- First iPhone at Macworld 2007, ArnoldReinhold, CC BY-SA 4.0
-- Floppy disk drives 8", 5¼", 3½", Michael Holley (Swtpc6800), public domain
-- DAT and compact cassette, Inpriva, CC0
-- Roadblock in Antananarivo during Gen Z protests, Raveloaritiana Mamisoa, CC BY-SA 4.0
-
-**Logo:** HEI (Haute École d'Informatique), shown for identification.
-
-Every other artwork is painted procedurally in `src/lib/paint.ts`.

@@ -7,9 +7,9 @@ const newsreader = Newsreader({ variable: "--font-newsreader", subsets: ["latin"
 const plexMono = IBM_Plex_Mono({ variable: "--font-plex-mono", subsets: ["latin"], weight: ["400", "500"] });
 
 export const metadata: Metadata = {
-  title: { default: "RELIC — Museum of the Lost Era", template: "%s · RELIC" },
+  title: { default: "RELIC — Museum of Legends", template: "%s · RELIC" },
   description:
-    "A museum from 2067 preserving the internet age and the things it forgot. Est. 2067.",
+    "Relics that outlived their owners, and statues of the heroes who carried them. A walk-through 3D museum of original legends.",
 };
 
 export const viewport: Viewport = { themeColor: "#000000" };

@@ -1,6 +1,6 @@
 @import "tailwindcss";
 
-/* Two worlds, one ink. Gallery = plaster + graphite; Forgotten = void + sodium light. */
+/* Two worlds, one ink. Relics = plaster + graphite; Heroes = void + sodium light. */
 @theme {
   --color-plaster: #e6e7e3;
   --color-plaster-deep: #d5d6d0;
@@ -9,7 +9,6 @@
   --color-void: #000000;
   --color-concrete: #3a3936;
   --color-sodium: #d9c9a3;
-  --color-redact: #a3261c;
 
   --font-display: var(--font-archivo), system-ui, sans-serif;
   --font-serif: var(--font-newsreader), Georgia, serif;

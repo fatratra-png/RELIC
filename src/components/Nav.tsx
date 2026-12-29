@@ -1,8 +1,8 @@
 import Link from "next/link";
 
 const LINKS = [
-  { href: "/internet-age/", label: "Internet Age" },
-  { href: "/forgotten/", label: "Forgotten" },
+  { href: "/relics/", label: "Relics" },
+  { href: "/heroes/", label: "Heroes" },
   { href: "/archive/", label: "Archive" },
 ];
 

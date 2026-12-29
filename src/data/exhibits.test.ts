@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { existsSync } from "node:fs";
-import { EXHIBITS, WINGS, filterExhibits, unredact } from "./exhibits.ts";
+import { existsSync, readFileSync } from "node:fs";
+import { EXHIBITS, WINGS, filterExhibits } from "./exhibits.ts";
 
 test("every exhibit has a unique id and catalogue number", () => {
   assert.equal(new Set(EXHIBITS.map((e) => e.id)).size, EXHIBITS.length);
@@ -17,26 +17,22 @@ test("related links and collections resolve", () => {
   }
 });
 
-test("every forgotten collection is represented", () => {
-  for (const c of WINGS.forgotten.collections) assert.ok(EXHIBITS.some((e) => e.collection === c), c);
+test("every collection is represented", () => {
+  for (const w of Object.values(WINGS)) for (const c of w.collections) assert.ok(EXHIBITS.some((e) => e.collection === c), c);
+});
+
+test("every exhibit has a 3D piece and a portrait", () => {
+  const source = { relics: readFileSync("src/components/three/Relics.tsx", "utf8"), heroes: readFileSync("src/components/three/Heroes.tsx", "utf8") };
+  for (const e of EXHIBITS) {
+    assert.ok(source[e.wing].includes(`"${e.id}": `), `no model for ${e.id}`);
+    assert.ok(existsSync(`public/images/${e.id}.jpg`), `no portrait for ${e.id}`);
+  }
 });
 
 test("filter by wing, collection and query", () => {
-  assert.ok(filterExhibits(EXHIBITS, { wing: "forgotten" }).every((e) => e.wing === "forgotten"));
-  assert.deepEqual(filterExhibits(EXHIBITS, { query: "rlc-fc-un-404" }).map((e) => e.id), ["object-404"]);
-  assert.deepEqual(filterExhibits(EXHIBITS, { query: "  KABOSU " }).map((e) => e.id), ["doge"]);
-  assert.equal(filterExhibits(EXHIBITS, { wing: "internet", collection: "The Unknown" }).length, 0);
+  assert.ok(filterExhibits(EXHIBITS, { wing: "heroes" }).every((e) => e.wing === "heroes"));
+  assert.deepEqual(filterExhibits(EXHIBITS, { query: "rlc-re-002" }).map((e) => e.id), ["forge-heart"]);
+  assert.deepEqual(filterExhibits(EXHIBITS, { query: "  ANDERSEN " }).map((e) => e.id), ["snow-queen"]);
+  assert.equal(filterExhibits(EXHIBITS, { wing: "relics", collection: "Gentle Giants" }).length, 0);
   assert.equal(filterExhibits(EXHIBITS, {}).length, EXHIBITS.length);
-});
-
-test("redactions are masked", () => {
-  assert.equal(unredact("a [[secret]] b [[x]]"), "a █████ b █████");
-});
-
-test("every real image is credited and served from /images", () => {
-  for (const e of EXHIBITS.filter((x) => x.image)) {
-    assert.match(e.image!.src, /^\/images\//, e.id);
-    assert.ok(existsSync(`public${e.image!.src}`), `missing file for ${e.id}`);
-    assert.ok(e.image!.author && e.image!.license && e.image!.source.startsWith("https://"), e.id);
-  }
 });

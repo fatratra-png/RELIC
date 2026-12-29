@@ -4,7 +4,6 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { X } from "lucide-react";
 import { byId, WINGS, type Exhibit } from "@/data/exhibits";
 import { Plate } from "./Plate";
-import { Redacted } from "./Redacted";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
@@ -39,7 +38,7 @@ export function Inspection({
     };
   }, [open, onClose]);
 
-  const dark = exhibit?.wing === "forgotten";
+  const dark = exhibit?.wing === "heroes";
 
   return (
     <AnimatePresence>
@@ -76,15 +75,7 @@ export function Inspection({
                 animate={{ clipPath: "inset(0 0 0% 0)" }}
                 transition={{ duration: 1.1, ease: EASE }}
               >
-                <Plate exhibit={exhibit} className={dark && !exhibit.image ? "[mask-image:radial-gradient(closest-side,#000_70%,transparent)]" : ""} />
-                {exhibit.image && (
-                  <figcaption className="mt-3 font-display text-xs opacity-70">
-                    {exhibit.image.fit === "contain" ? "Logo" : "Photograph"}: {exhibit.image.author}.{" "}
-                    <a href={exhibit.image.source} className="underline underline-offset-2" target="_blank" rel="noreferrer">
-                      {exhibit.image.license}
-                    </a>
-                  </figcaption>
-                )}
+                <Plate exhibit={exhibit} />
               </motion.figure>
 
               <motion.div
@@ -110,12 +101,12 @@ export function Inspection({
                 </dl>
 
                 <p className="mt-8 text-xl leading-relaxed">
-                  <Redacted text={exhibit.plaque} />
+                  {exhibit.plaque}
                 </p>
 
-                <h3 className="mt-10 font-display text-sm font-semibold">Historical context</h3>
+                <h3 className="mt-10 font-display text-sm font-semibold">The legend</h3>
                 <p className="mt-2 leading-relaxed">
-                  <Redacted text={exhibit.context} />
+                  {exhibit.context}
                 </p>
 
                 <h3 className="mt-8 font-display text-sm font-semibold">Curator’s note</h3>
@@ -123,7 +114,7 @@ export function Inspection({
                   {exhibit.curator}
                 </blockquote>
 
-                <h3 className="mt-12 font-display text-sm font-semibold">Related exhibits</h3>
+                <h3 className="mt-12 font-display text-sm font-semibold">Related pieces</h3>
                 <ul className="mt-3 border-t border-current/25">
                   {exhibit.related.map((id) => {
                     const r = byId(id);

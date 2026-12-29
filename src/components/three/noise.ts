@@ -67,7 +67,7 @@ float seen(float freq, float px) { return 1.0 - smoothstep(0.25, 0.7, freq * px)
 float fbm(vec3 p) { return texture(noiseMap, p / 8.0).g * 0.88 + texture(noiseMap, p * 1.02 + 0.37).g * 0.12; }
 `;
 
-/** Each body reads p (metres) and px (metres per pixel), and writes tint, rough, metal and height (metres). */
+/** Each body reads p (metres) and px (metres per pixel), and writes tint, rough, metal and height (metres); glow scales emissive light. */
 const BODIES = {
   // Board-marked concrete: every plank in the formwork left its own tone, a grout lip and air holes.
   concrete: /* glsl */ `
@@ -165,7 +165,119 @@ const BODIES = {
     tint = vec3(0.8 + 0.5 * dust) * (0.85 + 0.25 * up);
     rough = 1.0;
     height = 0.003 * up;`,
+
+  // Dressed limestone: big blocks laid in courses, soft edges, rain-washed under every joint.
+  ashlar: /* glsl */ `
+    float course = p.y / 0.9;
+    float shift = hash13(vec3(floor(course), 2.0, 5.0));
+    float along = (p.x + p.z) / 1.9 + shift;
+    float block = hash13(vec3(floor(course), floor(along), 9.0));
+    float joint = min(min(fract(course), 1.0 - fract(course)) * 0.9, min(fract(along), 1.0 - fract(along)) * 1.9);
+    float groove = (1.0 - smoothstep(0.012, 0.03 + px, joint)) * seen(1.0, px);
+    float cloud = fbm(p * 0.6);
+    float fine = fbm(p * 9.0);
+    float rain = smoothstep(0.5, 0.75, fbm(p * vec3(1.8, 0.1, 1.8)));
+    tint = mix(vec3(1.0, 0.95, 0.86), vec3(0.93, 0.87, 0.77), block) * (0.72 + 0.42 * cloud) * (0.92 + 0.16 * fine);
+    tint *= (1.0 - 0.5 * groove) * (1.0 - 0.22 * rain);
+    rough = 0.78 + 0.2 * fine;
+    height = 0.004 * fine - 0.012 * groove;`,
+
+  // Metal beaten by hand: overlapping hammer faces, tarnish in the hollows, bright worn ridges, a few long scratches.
+  hammered: /* glsl */ `
+    vec3 g = p * 26.0;
+    vec3 cell = floor(g);
+    float d = 9.0;
+    for (int z = -1; z <= 1; z++) for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
+      vec3 c = cell + vec3(x, y, z);
+      d = min(d, length(c + 0.2 + 0.6 * vec3(hash13(c), hash13(c + 17.0), hash13(c + 31.0)) - g));
+    }
+    float dent = smoothstep(0.0, 0.75, d);
+    float tarnish = smoothstep(0.42, 0.62, fbm(p * 5.0));
+    float scratch = smoothstep(0.7, 0.8, fbm(p * vec3(70.0, 5.0, 70.0))) * seen(70.0, px);
+    tint = vec3(0.7 + 0.45 * dent) * mix(vec3(1.0), vec3(0.42, 0.38, 0.36), tarnish * 0.75) + 0.25 * scratch;
+    rough = mix(0.75, 1.5, tarnish) - 0.25 * scratch;
+    height = 0.006 * dent * seen(26.0, px) - 0.001 * scratch;`,
+
+  // Leather: pebbled grain, creases, and a shine where hands have been.
+  leather: /* glsl */ `
+    float grain = fbm(p * 34.0);
+    float crease = 1.0 - smoothstep(0.0, 0.03, abs(fbm(p * 6.0) - 0.5));
+    float worn = smoothstep(0.5, 0.68, fbm(p * 3.0 + 8.0));
+    tint = vec3(0.7 + 0.5 * grain) * (1.0 - 0.45 * crease) * mix(vec3(1.0), vec3(1.6, 1.4, 1.2), worn * 0.5);
+    rough = mix(1.0, 0.55, worn);
+    height = 0.004 * grain - 0.003 * crease;`,
+
+  // Woven cloth: warp over weft, slubs in the thread, faded in patches.
+  cloth: /* glsl */ `
+    vec2 q = vec2(p.x + p.z * 0.6, p.y) * 130.0;
+    float over = step(0.5, fract((floor(q.x) + floor(q.y)) * 0.5));
+    vec2 f = abs(fract(q) - 0.5);
+    float thread = mix(1.0 - 1.6 * f.x, 1.0 - 1.6 * f.y, over) * seen(130.0, px) + 0.6 * (1.0 - seen(130.0, px));
+    float slub = fbm(p * vec3(90.0, 9.0, 90.0));
+    float fade = fbm(p * 1.6);
+    tint = vec3(0.55 + 0.45 * thread) * (0.8 + 0.4 * slub) * (0.75 + 0.5 * fade);
+    rough = 1.0;
+    height = 0.0016 * thread + 0.002 * slub;`,
+
+  // Wood: rings bent around the heart of the branch, open pores along it.
+  wood: /* glsl */ `
+    float bend = fbm(p * vec3(3.0, 0.8, 3.0));
+    float ring = 0.5 + 0.5 * sin((length(p.xz) * 60.0 + bend * 24.0));
+    float pore = smoothstep(0.55, 0.7, fbm(p * vec3(60.0, 4.0, 60.0)));
+    tint = mix(vec3(1.2, 1.08, 0.92), vec3(0.62, 0.5, 0.4), ring * 0.6) * (1.0 - 0.45 * pore) * (0.75 + 0.5 * bend);
+    rough = 0.7 + 0.3 * pore;
+    height = 0.003 * ring - 0.003 * pore;`,
+
+  // Frost: clear ice below, feathered rime above.
+  frost: /* glsl */ `
+    vec3 w = vec3(fbm(p * 5.0), fbm(p * 5.0 + 4.0), fbm(p * 5.0 + 9.0)) - 0.5;
+    float feather = 1.0 - smoothstep(0.0, 0.09, abs(fbm(p * vec3(14.0, 7.0, 14.0) + w * 5.0) - 0.5));
+    float rime = smoothstep(0.4, 0.62, fbm(p * 4.0 + w * 2.0));
+    float crack = 1.0 - smoothstep(0.0, 0.02, abs(fbm(p * 2.6 + w * 3.0) - 0.5));
+    tint = mix(vec3(0.55, 0.8, 1.0), vec3(1.15), max(rime * 0.7, feather * 0.55)) + 0.5 * crack;
+    rough = mix(0.35, 1.6, max(rime, feather * 0.6));
+    height = 0.003 * feather + 0.002 * rime;`,
+
+  // Porcelain broken once and mended with gold: crazed glaze, bright seams standing proud.
+  mended: /* glsl */ `
+    vec3 g = p * 4.6 + (vec3(fbm(p * 3.0), fbm(p * 3.0 + 3.0), fbm(p * 3.0 + 7.0)) - 0.5) * 1.6;
+    vec3 cell = floor(g);
+    float d1 = 9.0, d2 = 9.0;
+    for (int z = -1; z <= 1; z++) for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
+      vec3 c = cell + vec3(x, y, z);
+      float d = length(c + vec3(hash13(c), hash13(c + 17.0), hash13(c + 31.0)) - g);
+      if (d < d1) { d2 = d1; d1 = d; } else if (d < d2) { d2 = d; }
+    }
+    float seam = 1.0 - smoothstep(0.03, 0.05 + px * 4.6, d2 - d1);
+    float craze = (1.0 - smoothstep(0.0, 0.03, abs(fbm(p * 13.0) - 0.5))) * seen(30.0, px);
+    tint = mix(vec3(0.96 - 0.16 * craze) * (0.9 + 0.16 * fbm(p * 2.0)), vec3(1.0, 0.66, 0.24), seam);
+    rough = mix(0.5 + 0.4 * craze, 0.9, seam);
+    metal = seam;
+    height = 0.005 * seam;`,
+
+  // A banked fire: ash crust over cracks that still glow.
+  ember: /* glsl */ `
+    float crust = fbm(p * 9.0);
+    float crack = 1.0 - smoothstep(0.0, 0.11, abs(fbm(p * 5.0 + crust) - 0.5));
+    float ash = smoothstep(0.5, 0.65, fbm(p * 16.0));
+    tint = mix(vec3(0.75), vec3(2.2), ash);
+    rough = 1.0;
+    glow = crack * crack * (0.35 + 1.3 * crust);
+    height = 0.006 * crust - 0.006 * crack;`,
+
+  // Amber: depth faked by clouds and bubbles that sit at different densities.
+  amber: /* glsl */ `
+    float cloud = fbm(p * 5.0);
+    float swirl = 1.0 - smoothstep(0.0, 0.08, abs(fbm(p * vec3(4.0, 9.0, 4.0) + cloud * 2.0) - 0.5));
+    float fleck = smoothstep(0.68, 0.74, fbm(p * 24.0));
+    tint = mix(vec3(0.55, 0.38, 0.3), vec3(1.35, 1.2, 1.0), cloud) * (1.0 - 0.75 * fleck) + 0.25 * swirl;
+    rough = 0.6 + 0.8 * fleck;
+    glow = 0.25 + cloud * cloud * 1.6;
+    height = 0.0;`,
 };
+
+/** Set in the architecture, so sampled in the room. Everything else may move and is sampled on the body, still in metres. */
+const FIXED = new Set<string>(["concrete", "screed", "terrazzo", "marble", "plaster", "ashlar"]);
 
 /**
  * Who has crossed each floor. `line` is the x a walker keeps at depth z, so every trail leads somewhere real;
@@ -257,8 +369,7 @@ float traffic(vec2 p) {
 
 function grow(kind: keyof typeof BODIES, on?: keyof typeof TRAILS) {
   const trail: Trail | undefined = on && TRAILS[on];
-  // These ride on things that move, so they are sampled on the body (still in metres) rather than in the room.
-  const space = kind === "patina" || kind === "polish" || kind === "rubber" ? "transformed * length(modelMatrix[0].xyz)" : "(modelMatrix * vec4(transformed, 1.0)).xyz";
+  const space = FIXED.has(kind) ? "(modelMatrix * vec4(transformed, 1.0)).xyz" : "transformed * length(modelMatrix[0].xyz)";
   return {
     customProgramCacheKey: () => `relic-${kind}-${on ?? ""}`,
     onBeforeCompile: (s: WebGLProgramParametersWithUniforms) => {
@@ -273,16 +384,17 @@ function grow(kind: keyof typeof BODIES, on?: keyof typeof TRAILS) {
           varying vec3 vGrow;
           ${NOISE_GLSL}
           ${trail ? trackGLSL(trail) : ""}
-          void grow(vec3 p, float px, out vec3 tint, out float rough, out float metal, out float height) {
+          void grow(vec3 p, float px, out vec3 tint, out float rough, out float metal, out float height, out float glow) {
             metal = 1.0;
+            glow = 1.0;
             ${BODIES[kind]}
           }`,
         )
         .replace(
           "#include <color_fragment>",
           /* glsl */ `#include <color_fragment>
-          vec3 gTint; float gRough, gMetal, gHeight;
-          grow(vGrow, length(fwidth(vGrow)), gTint, gRough, gMetal, gHeight);
+          vec3 gTint; float gRough, gMetal, gHeight, gGlow;
+          grow(vGrow, length(fwidth(vGrow)), gTint, gRough, gMetal, gHeight, gGlow);
           vec2 gTrack = vec2(0.0);
           ${trail ? /* glsl */ `
           vec2 gP = vGrow.xz;
@@ -297,6 +409,7 @@ function grow(kind: keyof typeof BODIES, on?: keyof typeof TRAILS) {
         )
         .replace("#include <roughnessmap_fragment>", "float roughnessFactor = roughness * gRough;")
         .replace("#include <metalnessmap_fragment>", "float metalnessFactor = metalness * gMetal;")
+        .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\n totalEmissiveRadiance *= gGlow;")
         // Same surface-gradient bump three uses for bumpMap, fed by the noise height.
         .replace(
           "#include <normal_fragment_maps>",
@@ -378,6 +491,15 @@ export const PLASTER = grow("plaster");
 export const PATINA = grow("patina");
 export const POLISH = grow("polish");
 export const RUBBER = grow("rubber");
+export const ASHLAR = grow("ashlar");
+export const HAMMERED = grow("hammered");
+export const LEATHER = grow("leather");
+export const CLOTH = grow("cloth");
+export const WOOD = grow("wood");
+export const FROST = translucent([0.5, 0.9, 1.2], grow("frost"));
+export const MENDED = translucent([0.9, 0.7, 0.55], grow("mended"));
+export const EMBER = grow("ember");
+export const AMBER = translucent([1.7, 0.8, 0.2], grow("amber"));
 // Floors people have walked on. Flat, world-aligned ground only.
 export const YARD_FLOOR = grow("screed", "yard");
 export const HALL_FLOOR = grow("terrazzo", "hall");

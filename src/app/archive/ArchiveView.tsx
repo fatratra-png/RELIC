@@ -8,8 +8,8 @@ import { SmoothScroll } from "@/components/SmoothScroll";
 
 const WING_OPTIONS: { value: Wing | "all"; label: string }[] = [
   { value: "all", label: "Both wings" },
-  { value: "internet", label: WINGS.internet.name },
-  { value: "forgotten", label: WINGS.forgotten.name },
+  { value: "relics", label: WINGS.relics.name },
+  { value: "heroes", label: WINGS.heroes.name },
 ];
 
 export function ArchiveView() {
@@ -18,7 +18,7 @@ export function ArchiveView() {
   const [collection, setCollection] = useState("all");
   const [openId, setOpenId] = useState<string | null>(null);
 
-  // Deep links: /archive/#object-404 opens that record.
+  // Deep links: /archive/#forge-heart opens that record.
   useEffect(() => {
     const read = () => setOpenId(byId(location.hash.slice(1)) ? location.hash.slice(1) : null);
     read();
@@ -32,7 +32,7 @@ export function ArchiveView() {
   }, []);
   const close = useCallback(() => open(null), [open]);
 
-  const collections = wing === "all" ? [...WINGS.internet.collections, ...WINGS.forgotten.collections] : WINGS[wing].collections;
+  const collections = wing === "all" ? [...WINGS.relics.collections, ...WINGS.heroes.collections] : WINGS[wing].collections;
   const results = filterExhibits(EXHIBITS, { query, wing, collection });
 
   return (
@@ -43,7 +43,7 @@ export function ArchiveView() {
         <header className="grid gap-6 lg:grid-cols-[1fr_auto] lg:items-end">
           <h1 className="wide text-[clamp(3.5rem,13vw,11rem)] font-black">Archive</h1>
           <p className="max-w-[34ch] text-lg italic lg:pb-3">
-            Every object held by RELIC, from both wings. {EXHIBITS.length} records, catalogued 2067.
+            Every object held by RELIC, from both wings. {EXHIBITS.length} records.
           </p>
         </header>
 
@@ -54,7 +54,7 @@ export function ArchiveView() {
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Title, catalogue number, year, word…"
+              placeholder="Title, catalogue number, material, word…"
               className="mt-2 w-full border-b border-graphite bg-transparent py-2 text-xl placeholder:text-graphite/45 focus:outline-none focus-visible:border-brass"
             />
           </label>
@@ -104,14 +104,14 @@ export function ArchiveView() {
                 onClick={() => open(e.id)}
                 className="group grid w-full grid-cols-[3.5rem_1fr] items-center gap-x-5 gap-y-1 py-4 text-left sm:grid-cols-[4.5rem_11rem_1fr_9rem] lg:grid-cols-[4.5rem_12rem_1fr_11rem_14rem]"
               >
-                <span className={`row-span-2 block sm:row-span-1 ${e.wing === "forgotten" ? "bg-void" : "bg-white p-1 outline outline-2 outline-graphite"}`}>
+                <span className={`row-span-2 block sm:row-span-1 ${e.wing === "heroes" ? "bg-void" : "bg-white p-1 outline outline-2 outline-graphite"}`}>
                   <Plate exhibit={e} />
                 </span>
                 <span className="font-mono text-xs text-graphite/70 sm:order-none">{e.catalog}</span>
                 <span className="text-xl leading-tight transition-transform duration-300 group-hover:translate-x-1 sm:text-2xl">{e.title}</span>
                 <span className="hidden text-graphite/70 sm:block">{e.date}</span>
                 <span className="hidden text-graphite/70 lg:block">
-                  {e.wing === "forgotten" && <span className="mr-2 inline-block size-2 bg-void align-middle" aria-hidden />}
+                  {e.wing === "heroes" && <span className="mr-2 inline-block size-2 bg-void align-middle" aria-hidden />}
                   {e.collection}
                 </span>
               </button>

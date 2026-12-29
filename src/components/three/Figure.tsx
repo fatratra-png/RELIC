@@ -1,34 +1,17 @@
 "use client";
-import { useEffect, useMemo, type ComponentProps } from "react";
-import { useFrame } from "@react-three/fiber";
+import { useEffect, useMemo, type ComponentProps, type ReactNode } from "react";
+import { createPortal } from "@react-three/fiber";
 import { useGLTF } from "@react-three/drei";
-import { AnimationMixer, Box3, MeshStandardMaterial, Vector3, type Material, type Mesh, type Object3D, type SkinnedMesh } from "three";
+import { AnimationMixer, Box3, Vector3, type Material, type Mesh, type Object3D, type SkinnedMesh } from "three";
 import { clone } from "three/examples/jsm/utils/SkeletonUtils.js";
 import { asset } from "@/lib/asset";
-import { reduced } from "./rig";
-import { PATINA, SKIN, WAX } from "./noise";
 
-/** CC0 models (Quaternius via poly.pizza, Poly Haven). Credits live in the README. */
+/** CC0 bodies (Quaternius via poly.pizza), used as armatures: RELIC dresses them. Credits live in the README. */
 export const MODELS = {
   suit: "/models/businessman.glb",
   hoodie: "/models/hoodie.glb",
   casual: "/models/casual.glb",
-  trex: "/models/trex.glb",
-  raptor: "/models/raptor.glb",
-  desk: "/models/metal_office_desk/metal_office_desk.gltf",
-  laptop: "/models/classic_laptop/classic_laptop.gltf",
 } as const;
-
-/** The models ship with one roughness for everything; eyes and claws should gleam, cloth should not. First match wins. */
-const ROUGHNESS: [RegExp, number][] = [
-  [/^Eye$/, 0.08],
-  [/^Black$|^Red$/, 0.2],
-  [/^Skin/, 0.48],
-  [/^Hair|^Eyebrows/, 0.6],
-  [/Green|Yellow|Brown$/, 0.5],
-  [/^Suit|^Tie/, 0.8],
-  [/^White|Purple|Blue|Red_Dark/, 0.95],
-];
 
 type GroupProps = Omit<ComponentProps<"group">, "children">;
 
@@ -45,20 +28,21 @@ function normalise(scene: Object3D, height: number) {
 }
 
 /**
- * A model clone, optionally re-skinned in one material, posed by a clip.
- * `play` loops the clip; otherwise the pose is frozen at `at` seconds, like a cast.
+ * A model clone re-cast in our materials and frozen `at` seconds into a clip, like a statue.
  */
 export function Figure({
-  model, height, clip, at = 0, play = false, material, hide, ...props
+  model, height, clip, at = 0, material, hide, held, ...props
 }: GroupProps & {
   model: keyof typeof MODELS;
   height: number;
   clip?: string;
   at?: number;
-  play?: boolean;
-  material?: Material;
+  /** One cast for the whole body, or a choice by the model's own material name (Skin, Hair, Suit…). */
+  material: Material | ((name: string) => Material);
   /** Mesh names matching this are hidden (e.g. /Head/ for headless statues). */
   hide?: RegExp;
+  /** Things fixed to bones, in metres: { WristR: <Sword /> }. */
+  held?: Record<string, ReactNode>;
 }) {
   const gltf = useGLTF(asset(MODELS[model]));
   const scene = useMemo(() => {
@@ -67,43 +51,35 @@ export function Figure({
       const m = o as Mesh;
       if (!m.isMesh) return;
       if (hide?.test(m.name)) m.visible = false;
-      if (material) m.material = material;
-      else if (m.material instanceof MeshStandardMaterial) {
-        const { name } = m.material;
-        const rule = ROUGHNESS.find(([match]) => match.test(name));
-        if (rule) {
-          m.material = m.material.clone();
-          (m.material as MeshStandardMaterial).roughness = rule[1];
-          if (name.startsWith("Skin")) Object.assign(m.material, SKIN);
-        }
-      }
+      m.material = typeof material === "function" ? material((m.material as Material).name) : material;
     });
     normalise(s, height);
     return s;
   }, [gltf.scene, material, hide, height]);
 
-  const mixer = useMemo(() => new AnimationMixer(scene), [scene]);
-  const animate = play && !reduced();
-
+  // Posed before anything is hung on the bones, so what they hold follows the pose.
   useEffect(() => {
-    const a = clip && gltf.animations.find((x) => x.name.endsWith(clip));
+    const a = clip && gltf.animations.find((x) => x.name.endsWith(`|${clip}`));
     if (!a) return;
-    const action = mixer.clipAction(a).play();
-    if (!animate) mixer.setTime(at);
-    return () => void action.stop();
-  }, [mixer, gltf.animations, clip, at, animate]);
-
-  useFrame((_, dt) => {
-    if (animate) mixer.update(dt);
-  });
+    const mixer = new AnimationMixer(scene);
+    mixer.clipAction(a).play();
+    mixer.setTime(at);
+    return () => void mixer.stopAllAction();
+  }, [scene, gltf.animations, clip, at]);
 
   return (
     <group {...props}>
       <primitive object={scene} />
+      {Object.entries(held ?? {}).map(([name, child]) => {
+        const bone = scene.getObjectByName(name);
+        return bone && <Held key={name} bone={bone}>{child}</Held>;
+      })}
     </group>
   );
 }
 
-export const bronze = () => Object.assign(new MeshStandardMaterial({ color: "#7a5c34", metalness: 1 }), PATINA);
-export const wax = () => Object.assign(new MeshStandardMaterial({ color: "#cfbf9f", roughness: 0.5 }), WAX);
-
+/** Undoes the model's own scale, so whatever hangs on a bone is still measured in metres. */
+function Held({ bone, children }: { bone: Object3D; children: ReactNode }) {
+  const scale = useMemo(() => 1 / bone.getWorldScale(new Vector3()).x, [bone]);
+  return createPortal(<group scale={scale}>{children}</group>, bone);
+}
