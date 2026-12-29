@@ -6,6 +6,7 @@ import { EffectComposer, Bloom, N8AO, Vignette } from "@react-three/postprocessi
 import { AdditiveBlending, BackSide, BufferAttribute, BufferGeometry, Color, ShaderMaterial, Vector3, type Mesh, type Points } from "three";
 import { asset } from "@/lib/asset";
 import { NOISE_GLSL, noiseUniforms } from "./noise";
+import { MotionBlur } from "./lens";
 import { reduced } from "./rig";
 import { useLite } from "./Stage";
 
@@ -37,6 +38,7 @@ export function Atmosphere({ env = 0.5, bloom = 0.5, vignette = 0.55, sky = fals
       )}
       <EffectComposer multisampling={lite ? 0 : 2}>
         {lite ? <></> : <N8AO halfRes depthAwareUpsampling aoRadius={1.8} distanceFalloff={0.7} intensity={4} quality="performance" ref={skipTransparency} />}
+        {lite || reduced() ? <></> : <MotionBlur />}
         <Bloom mipmapBlur luminanceThreshold={0.85} intensity={bloom} />
         <Vignette offset={0.3} darkness={vignette} />
       </EffectComposer>
