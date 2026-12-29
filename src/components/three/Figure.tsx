@@ -6,7 +6,7 @@ import { AnimationMixer, Box3, MeshStandardMaterial, Vector3, type Material, typ
 import { clone } from "three/examples/jsm/utils/SkeletonUtils.js";
 import { asset } from "@/lib/asset";
 import { reduced } from "./rig";
-import { PATINA } from "./noise";
+import { PATINA, SKIN, WAX } from "./noise";
 
 /** CC0 models (Quaternius via poly.pizza, Poly Haven). Credits live in the README. */
 export const MODELS = {
@@ -74,6 +74,7 @@ export function Figure({
         if (rule) {
           m.material = m.material.clone();
           (m.material as MeshStandardMaterial).roughness = rule[1];
+          if (name.startsWith("Skin")) Object.assign(m.material, SKIN);
         }
       }
     });
@@ -104,5 +105,5 @@ export function Figure({
 }
 
 export const bronze = () => Object.assign(new MeshStandardMaterial({ color: "#7a5c34", metalness: 1 }), PATINA);
-export const resin = () => new MeshStandardMaterial({ color: "#cfc7b4", roughness: 0.7 });
+export const wax = () => Object.assign(new MeshStandardMaterial({ color: "#cfbf9f", roughness: 0.5 }), WAX);
 

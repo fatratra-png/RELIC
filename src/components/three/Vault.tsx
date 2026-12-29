@@ -8,7 +8,7 @@ import { asset } from "@/lib/asset";
 import { Floor } from "./Floor";
 import { usePlateTexture } from "./usePlateTexture";
 import { reduced } from "./rig";
-import { Figure, bronze, resin } from "./Figure";
+import { Figure, bronze, wax } from "./Figure";
 import { CONCRETE, MARBLE, POLISH, RUBBER, VAULT_FLOOR } from "./noise";
 
 const SODIUM = "#ffd9a0";
@@ -249,7 +249,7 @@ function Toppling() {
   const statue = useRef<Group>(null);
   const { refs, set } = useRopes(CROWD.length);
   const mat = useMemo(() => bronze(), []);
-  const people = useMemo(() => resin(), []);
+  const people = useMemo(() => wax(), []);
   const chest = useMemo(() => new Vector3(), []);
   const hand = useMemo(() => new Vector3(), []);
   useFrame(({ clock }) => {

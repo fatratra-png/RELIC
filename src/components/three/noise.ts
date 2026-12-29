@@ -339,10 +339,41 @@ export function mirrored(surface: Grown, { texture, matrix, shine }: { texture: 
   };
 }
 
+/**
+ * Subsurface scattering: light that enters the material and leaves somewhere else. It softens the shadow line,
+ * tinted by `scatter` (red for flesh, honey for wax), and glows through where the lamp stands behind.
+ * Wraps a grown surface, or stands alone on a plain material.
+ */
+export function translucent(scatter: [number, number, number], surface?: Grown): Grown {
+  const tint = `vec3(${scatter.map((v) => v.toFixed(2)).join(", ")})`;
+  return {
+    customProgramCacheKey: () => `${surface?.customProgramCacheKey() ?? "relic-plain"}-sss-${tint}`,
+    onBeforeCompile: (s) => {
+      surface?.onBeforeCompile(s);
+      s.fragmentShader = s.fragmentShader.replace(
+        "#include <lights_physical_pars_fragment>",
+        /* glsl */ `#include <lights_physical_pars_fragment>
+        void RE_Direct_Scatter(const in IncidentLight light, const in vec3 position, const in vec3 n, const in vec3 v, const in vec3 ccNormal, const in PhysicalMaterial material, inout ReflectedLight reflectedLight) {
+          RE_Direct_Physical(light, position, n, v, ccNormal, material, reflectedLight);
+          float nl = dot(n, light.direction);
+          float wrap = saturate((nl + 0.6) / 1.6);
+          float bleed = max(wrap * wrap - saturate(nl), 0.0);
+          float through = pow(saturate(dot(v, -normalize(light.direction + n * 0.4))), 3.0) * 0.7;
+          reflectedLight.directDiffuse += light.color * BRDF_Lambert(material.diffuseContribution) * ${tint} * (bleed + through);
+        }
+        #undef RE_Direct
+        #define RE_Direct RE_Direct_Scatter`,
+      );
+    },
+  };
+}
+
 /** Spread onto a standard material: <meshStandardMaterial {...CONCRETE} color="#8a8781" />. */
 export const CONCRETE = grow("concrete");
 export const SCREED = grow("screed");
-export const MARBLE = grow("marble");
+export const MARBLE = translucent([0.75, 0.62, 0.45], grow("marble"));
+export const WAX = translucent([1.5, 0.95, 0.45]);
+export const SKIN = translucent([1.7, 0.42, 0.25]);
 export const PLASTER = grow("plaster");
 export const PATINA = grow("patina");
 export const POLISH = grow("polish");
