@@ -71,7 +71,7 @@ function Lamps({ works, hovered }: { works: Placed[]; hovered: RefObject<string 
       {targets.map((t, k) => (
         <group key={k}>
           <primitive object={t} />
-          <spotLight ref={(l) => { lamps.current[k] = l; }} target={t} penumbra={0.75} intensity={0} color={SODIUM} />
+          <spotLight ref={(l) => { lamps.current[k] = l; }} target={t} penumbra={0.75} intensity={0} color={SODIUM} castShadow shadow-mapSize={[512, 512]} shadow-bias={-0.0006} shadow-normalBias={0.03} shadow-radius={4} shadow-camera-near={1} />
         </group>
       ))}
       {works.map((w, i) => (

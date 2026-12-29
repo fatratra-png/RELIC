@@ -133,7 +133,7 @@ function Hall({ hovered, onHover, onEnter }: { hovered: Wing | null; onHover: (w
       {/* Ceiling with an oculus; the shaft is the hall's only daylight. */}
       <mesh rotation-x={Math.PI / 2} position={[0, 22, HALL_Z]}><ringGeometry args={[2.6, 13, 48]} /><meshStandardMaterial {...SCREED} color="#4e4b46" side={DoubleSide} /></mesh>
       <Shaft position={[0, 11, HALL_Z]} />
-      <Spot position={[0, 21.5, HALL_Z]} target={[0, 0, HALL_Z]} angle={0.28} penumbra={0.5} intensity={900} distance={30} color="#fff1d6" />
+      <Spot position={[0, 21.5, HALL_Z]} target={[0, 0, HALL_Z]} angle={0.28} penumbra={0.5} intensity={1400} distance={30} color="#fff1d6" castShadow shadow-mapSize={[1024, 1024]} shadow-bias={-0.0006} shadow-normalBias={0.04} shadow-radius={4} shadow-camera-near={2} />
       {/* The hall's centrepiece: the oldest lost era, standing in the only daylight. */}
       <mesh position={[0, 0.3, HALL_Z]}><cylinderGeometry args={[3.4, 3.6, 0.6, 48]} /><meshStandardMaterial {...MARBLE} color="#6b675f" /></mesh>
       <Figure model="trex" height={4.6} clip="TRex_Idle" play position={[0, 0.6, HALL_Z]} rotation-y={0.6} />
@@ -184,7 +184,9 @@ export function Entrance() {
           <color attach="background" args={["#14161a"]} />
           <fog attach="fog" args={["#363a44", 30, 150]} />
           <hemisphereLight args={["#c9cfd8", "#1d1b18", 0.5]} />
-          <directionalLight position={[-30, 14, 34]} intensity={1.3} color="#e9e2d6" />
+          <directionalLight position={[-34, 34, 30]} intensity={2.2} color="#f0e4d2" castShadow shadow-mapSize={[2048, 2048]} shadow-bias={-0.0006} shadow-normalBias={0.12} shadow-radius={4}>
+            <orthographicCamera attach="shadow-camera" args={[-42, 42, 42, -42, 1, 130]} />
+          </directionalLight>
           <Atmosphere sky env={0.5} bloom={0.6} vignette={0.6} />
           <Facade />
           <Hall hovered={hovered} onHover={setHovered} onEnter={enter} />

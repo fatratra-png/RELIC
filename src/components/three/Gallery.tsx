@@ -1,6 +1,7 @@
 "use client";
-import { useMemo, useState, type ReactNode } from "react";
-import { AdditiveBlending, CanvasTexture } from "three";
+import { useMemo, useRef, useState, type ReactNode } from "react";
+import { useFrame } from "@react-three/fiber";
+import { AdditiveBlending, CanvasTexture, Object3D, type DirectionalLight } from "three";
 import type { Exhibit } from "@/data/exhibits";
 import { GALLERY_FLOOR, PLASTER, POLISH, SCREED } from "./noise";
 import { usePlateTexture } from "./usePlateTexture";
@@ -23,15 +24,35 @@ function useWash() {
   }, []);
 }
 
+/** Daylight that walks with the visitor, so one small shadow map covers whatever stretch of aisle is in view. */
+function Skylight() {
+  const light = useRef<DirectionalLight>(null);
+  const [target] = useState(() => new Object3D());
+  useFrame(({ camera }) => {
+    // Whole metres only: a shadow map that slides continuously makes shadow edges crawl.
+    const z = Math.round(camera.position.z) - 8;
+    light.current?.position.set(1.4, 9, z + 3);
+    target.position.set(0, 0, z);
+  });
+  return (
+    <>
+      <primitive object={target} />
+      <directionalLight ref={light} target={target} intensity={1.1} castShadow shadow-mapSize={[1024, 1024]} shadow-bias={-0.0005} shadow-normalBias={0.03} shadow-radius={4}>
+        <orthographicCamera attach="shadow-camera" args={[-12, 12, 12, -12, 1, 20]} />
+      </directionalLight>
+    </>
+  );
+}
+
 export function GalleryRoom({ length, children }: { length: number; children: ReactNode }) {
   const mid = -length / 2 + 10;
   return (
     <group>
       <color attach="background" args={[WALL]} />
       <fog attach="fog" args={[WALL, 18, 60]} />
-      <ambientLight intensity={0.9} />
+      <ambientLight intensity={0.7} />
       <hemisphereLight args={["#ffffff", "#b9a98c", 1]} />
-      <directionalLight position={[2, 10, 4]} intensity={0.5} />
+      <Skylight />
       <mesh rotation-x={-Math.PI / 2} position={[0, 0, mid]}>
         <planeGeometry args={[10.4, length]} />
         <meshStandardMaterial {...GALLERY_FLOOR} color="#d9d4ca" />
